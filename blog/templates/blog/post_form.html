@@ -1,0 +1,46 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}{% if object %}Edit Article{% else %}Create Article{% endif %} - HealthTech{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="bg-white rounded-4 shadow-sm p-4 p-md-5 border">
+            <h3 class="fw-bold mb-4">{% if object %}Edit Article{% else %}Write New Article{% endif %}</h3>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Title</label>
+                    {{ form.title }}
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Category</label>
+                    {{ form.category }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Upload Image File</label>
+                    {{ form.featured_image }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">OR Paste Image URL</label>
+                    {{ form.image_url }}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Content</label>
+                    {{ form.content }}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-health btn-md rounded-pill px-4">Publish Article</button>
+                    <a href="{% url 'blog:post_list' %}" class="btn btn-outline-secondary btn-md rounded-pill px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

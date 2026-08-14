@@ -1,0 +1,134 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Prescription #RX-{{ prescription.id|stringformat:"05d" }} - HealthTech{% endblock %}
+
+{% block content %}
+<style>
+    @media print {
+        body { background: #ffffff !important; color: #000000 !important; }
+        .d-print-none, nav, footer, header { display: none !important; }
+        .printable-card { box-shadow: none !important; border: none !important; padding: 0 !important; }
+        main { margin: 0 !important; padding: 0 !important; }
+        .table-light { background-color: #f8f9fa !important; -webkit-print-color-adjust: exact; }
+    }
+</style>
+
+<div class="container py-2">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header Controls -->
+            <div class="mb-3 d-flex justify-content-between align-items-center d-print-none">
+                <a href="{% url 'consultations:my_prescriptions' %}" class="btn btn-outline-secondary rounded-pill btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Prescriptions
+                </a>
+                <button onclick="window.print()" class="btn btn-health rounded-pill btn-sm px-3">
+                    <i class="bi bi-printer me-1"></i> Print / Save PDF
+                </button>
+            </div>
+
+            <!-- Prescription Document Card -->
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white printable-card">
+                <!-- Header Info -->
+                <div class="d-flex justify-content-between border-bottom pb-4 mb-4">
+                    <div>
+                        <h3 class="fw-bold text-health mb-1">
+                            Dr. {{ prescription.doctor.user.get_full_name|default:prescription.doctor.user.username }}
+                        </h3>
+                        <p class="text-muted mb-0 small">{{ prescription.doctor.speciality.name|default:"General Medical Practitioner" }}</p>
+                        <p class="text-muted mb-0 small">License No: {{ prescription.doctor.license_number|default:"N/A" }}</p>
+                    </div>
+                    <div class="text-end">
+                        <h4 class="text-muted fw-bold mb-1">PRESCRIPTION</h4>
+                        <p class="mb-0 small"><strong>Rx ID:</strong> #RX-{{ prescription.id|stringformat:"05d" }}</p>
+                        <p class="mb-0 small"><strong>Date:</strong> {{ prescription.created_at|date:"N j, Y" }}</p>
+                    </div>
+                </div>
+
+                <!-- Patient & Diagnosis Summary -->
+                <div class="row mb-4 bg-light p-3 rounded-3 border g-2">
+                    <div class="col-6">
+                        <span class="text-uppercase text-muted d-block fw-bold" style="font-size: 0.75rem;">Patient Details</span>
+                        <strong class="fs-6">{{ prescription.patient.get_full_name|default:prescription.patient.username }}</strong>
+                    </div>
+                    <div class="col-6 text-end">
+                        <span class="text-uppercase text-muted d-block fw-bold" style="font-size: 0.75rem;">Diagnosis</span>
+                        <span class="fs-6 text-dark">{{ prescription.appointment.consultation_note.diagnosis|default:"General Consultation" }}</span>
+                    </div>
+                </div>
+
+                <!-- Prescribed Items Table -->
+                <div class="mb-4">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center">
+                        <span class="fs-3 text-health me-2 fw-extrabold">Rx</span> Prescribed Medications
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Medication</th>
+                                    <th>Dosage</th>
+                                    <th>Frequency</th>
+                                    <th>Duration</th>
+                                    <th>Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in prescription.items.all %}
+                                    <tr>
+                                        <td class="fw-bold text-dark">{{ item.medication_name }}</td>
+                                        <td>{{ item.dosage }}</td>
+                                        <td>{{ item.frequency }}</td>
+                                        <td>{{ item.duration }}</td>
+                                        <td>{{ item.quantity }}</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">No specific medications listed.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                {% if prescription.general_instructions %}
+                    <div class="mb-4 border-start border-4 border-info bg-light p-3 rounded-end">
+                        <h6 class="fw-bold mb-1"><i class="bi bi-info-circle me-1"></i> Doctor's Instructions:</h6>
+                        <p class="text-muted mb-0 small" style="white-space: pre-line;">{{ prescription.general_instructions }}</p>
+                    </div>
+                {% endif %}
+
+                <!-- Centered Digital Verification QR Code -->
+                <div class="text-center my-4 py-3 border-top border-bottom">
+                    <img src="data:image/png;base64,{{ qr_code_base64 }}" alt="Prescription Verification QR Code" class="img-thumbnail rounded shadow-sm mb-2" style="width: 120px; height: 120px;">
+                    <div class="small text-muted fw-semibold">Digital Verification QR Code</div>
+                    <div class="text-muted opacity-75" style="font-size: 0.75rem;">Scan code to verify document authenticity</div>
+                </div>
+
+                <!-- Footer & Doctor Signature -->
+                <div class="row mt-4 pt-2 align-items-end">
+                    <div class="col-6">
+                        {% if prescription.appointment.consultation_note.follow_up_date %}
+                            <small class="text-muted d-block">Follow-up Recommended:</small>
+                            <strong class="text-dark">{{ prescription.appointment.consultation_note.follow_up_date|date:"N j, Y" }}</strong>
+                        {% endif %}
+                    </div>
+                    <div class="col-6 text-end">
+                        <div class="text-center d-inline-block" style="min-width: 200px;">
+                            {% if prescription.doctor.signature %}
+                                <img src="{{ prescription.doctor.signature.url }}" alt="Doctor Signature" class="mb-1" style="max-height: 50px; object-fit: contain;">
+                            {% else %}
+                                <div style="height: 40px;"></div>
+                            {% endif %}
+                            <div class="border-bottom w-100 mb-1"></div>
+                            <small class="d-block text-muted">Authorized Medical Signature</small>
+                            <small class="d-block text-dark fw-bold">Dr. {{ prescription.doctor.user.get_full_name|default:prescription.doctor.user.username }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

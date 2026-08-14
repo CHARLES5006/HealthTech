@@ -1,0 +1,36 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Log In - HealthTech{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+                <h2 class="text-center fw-bold text-health mb-4">Welcome Back</h2>
+                
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-medium text-secondary">Username</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium text-secondary">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-health w-100 py-2 rounded-3 mt-2 fw-semibold">
+                        Log In
+                    </button>
+                </form>
+
+                <div class="text-center mt-3">
+                    <small class="text-muted">Don't have an account? <a href="{% url 'register' %}" class="text-health fw-semibold">Register</a></small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

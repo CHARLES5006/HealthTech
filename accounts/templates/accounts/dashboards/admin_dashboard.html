@@ -1,0 +1,58 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Admin Dashboard - HealthTech{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark m-0"><i class="bi bi-shield-lock-fill text-health me-2"></i>Admin Control Center</h2>
+            <p class="text-muted m-0">Platform overview, user management, and system configuration.</p>
+        </div>
+        <a href="/admin/" target="_blank" class="btn btn-outline-danger btn-md rounded-pill px-3">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Django Native Admin
+        </a>
+    </div>
+
+    <!-- System Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <span class="text-muted small">Registered Users</span>
+                <h3 class="fw-bold text-dark m-0">{{ registered_users|default:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <span class="text-muted small">Verified Doctors</span>
+                <h3 class="fw-bold text-health m-0">{{ verified_doctors|default:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <span class="text-muted small">Approved Vendors</span>
+                <h3 class="fw-bold text-primary m-0">{{ approved_vendors|default:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                <span class="text-muted small">Active Patients</span>
+                <h3 class="fw-bold text-info m-0">{{ active_patients|default:0 }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Role Promotion Info Box -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-2">User Role Promotion Instructions</h5>
+        <p class="text-secondary small mb-3">
+            To safely upgrade a registered Patient to a Doctor, Vendor, or Admin role, use the Django Native Admin interface.
+        </p>
+        <div class="d-flex gap-2">
+            <a href="/admin/accounts/profile/" target="_blank" class="btn btn-health btn-sm rounded-pill px-3">
+                <i class="bi bi-people-fill me-1"></i> Manage User Profiles in Admin
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

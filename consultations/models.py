@@ -1,0 +1,138 @@
+import os
+from django.db import models
+from django.contrib.auth.models import User
+
+
+class Speciality(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    description = models.TextField(blank=True, null=True)
+
+    class Meta:
+        verbose_name_plural = "Specialities"
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class DoctorProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='doctor_profile')
+    speciality = models.ForeignKey(
+        Speciality, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        related_name='doctors'
+    )
+    license_number = models.CharField(max_length=50, unique=True)
+    consultation_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
+    is_available = models.BooleanField(default=True)
+    years_of_experience = models.PositiveIntegerField(default=1)
+    bio = models.TextField(blank=True, null=True, help_text="Short biography or statement about your practice.")
+    # Signature image uploaded during profile edit
+    signature = models.ImageField(
+        upload_to='doctor_signatures/', 
+        blank=True, 
+        null=True,
+        help_text="Upload official digital signature image (PNG/JPG)."
+    )
+
+    @property
+    def is_generalist(self):
+        if self.speciality and self.speciality.name:
+            return 'general' in str(self.speciality.name).lower()
+        return False
+
+    @property
+    def doctor_type_label(self):
+        return "General Practitioner" if self.is_generalist else "Specialist"
+
+    def __str__(self):
+        full_name = self.user.get_full_name()
+        return f"Dr. {full_name or self.user.username}"
+
+
+class AppointmentStatus(models.TextChoices):
+    PENDING = 'PENDING', 'Pending Approval'
+    APPROVED = 'APPROVED', 'Approved'
+    REJECTED = 'REJECTED', 'Rejected'
+    COMPLETED = 'COMPLETED', 'Completed'
+    CANCELLED = 'CANCELLED', 'Cancelled'
+
+
+class Appointment(models.Model):
+    patient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='patient_appointments')
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='appointments')
+    appointment_date = models.DateField(db_index=True)
+    appointment_time = models.TimeField()
+    symptoms = models.TextField(help_text="Describe your symptoms or reason for visit.")
+    status = models.CharField(
+        max_length=20, 
+        choices=AppointmentStatus.choices, 
+        default=AppointmentStatus.PENDING,
+        db_index=True
+    )
+    created_at = models.DateTimeField(auto_now_auto=False, auto_now_add=True)
+
+    class Meta:
+        ordering = ['-appointment_date', '-appointment_time']
+
+    def __str__(self):
+        return f"Appointment #{self.id}: {self.patient.username} with Dr. {self.doctor.user.username} on {self.appointment_date}"
+
+
+class AppointmentAttachment(models.Model):
+    """
+    Model to handle multi-file uploads (up to 5 per appointment)
+    for complaint photos, skin rash images, or lab reports.
+    """
+    appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name='attachments')
+    file = models.FileField(upload_to='consultation_attachments/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['uploaded_at']
+
+    def filename(self):
+        return os.path.basename(self.file.name)
+
+    def is_image(self):
+        ext = os.path.splitext(self.file.name)[1].lower()
+        return ext in ['.jpg', '.jpeg', '.png', '.gif', '.webp']
+
+    def __str__(self):
+        return f"Attachment #{self.id} for Appointment #{self.appointment.id}"
+
+
+class ConsultationNote(models.Model):
+    appointment = models.OneToOneField(Appointment, on_delete=models.CASCADE, related_name='consultation_note')
+    diagnosis = models.CharField(max_length=255, help_text="Primary medical diagnosis or clinical impression.")
+    clinical_notes = models.TextField(help_text="Detailed examination findings and doctor remarks.")
+    follow_up_date = models.DateField(blank=True, null=True, help_text="Recommended follow-up date if applicable.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Note for Appointment #{self.appointment.id} - Diagnosis: {self.diagnosis}"
+
+
+class Prescription(models.Model):
+    appointment = models.OneToOneField(Appointment, on_delete=models.CASCADE, related_name='prescription')
+    patient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='prescriptions')
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='prescriptions_issued')
+    general_instructions = models.TextField(blank=True, null=True, help_text="E.g., Take after meals, avoid alcohol, drink water.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Prescription #{self.id} for {self.patient.username} by Dr. {self.doctor.user.username}"
+
+
+class PrescriptionItem(models.Model):
+    prescription = models.ForeignKey(Prescription, on_delete=models.CASCADE, related_name='items')
+    medication_name = models.CharField(max_length=200, help_text="e.g., Amoxicillin 500mg")
+    dosage = models.CharField(max_length=100, help_text="e.g., 1 tablet")
+    frequency = models.CharField(max_length=100, help_text="e.g., 3 times daily (TID)")
+    duration = models.CharField(max_length=100, help_text="e.g., 7 days")
+    quantity = models.PositiveIntegerField(default=1, help_text="Total units/packs to dispense")
+
+    def __str__(self):
+        return f"{self.medication_name} - {self.dosage} ({self.frequency})"

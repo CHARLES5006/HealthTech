@@ -1,0 +1,20 @@
+/* Enable smooth touch scrolling for all Django Admin tables */
+.results, .table-responsive {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Restrain wide text fields on mobile */
+@media (max-width: 768px) {
+    .main-header .navbar-nav {
+        flex-direction: row;
+    }
+    .content-wrapper {
+        padding: 10px !important;
+    }
+    .card-body {
+        padding: 0.75rem !important;
+    }
+}
