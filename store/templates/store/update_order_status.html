@@ -1,0 +1,36 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Update Order #{{ order.id|stringformat:"05d" }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0 fw-bold text-dark">Update Order Status #{{ order.id|stringformat:"05d" }}</h2>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{% url 'store:update_order_status' order.id %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="{{ form.status.id_for_label }}" class="form-label fw-semibold">Order Status</label>
+                            {{ form.status }}
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">Pharmacist Notes</label>
+                            {{ form.notes }}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{% url 'store:pharmacist_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">Save Status Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Fulfill Prescription{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h2 class="h5 mb-0 fw-bold text-dark">Send Prescription to Pharmacy</h2>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info border mb-4">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Prescription ID:</span>
+                                <strong>#RX-{{ prescription.id|stringformat:"05d" }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Prescribing Doctor:</span>
+                                <strong>Dr. {{ prescription.doctor.user.get_full_name|default:prescription.doctor.user.username }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="h6 fw-bold text-dark mb-3">Prescribed Items</h5>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th>Medication Name</th>
+                                    <th>Dosage</th>
+                                    <th>Quantity</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in prescription.items.all %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ item.medication_name }}</td>
+                                        <td>{{ item.dosage }}</td>
+                                        <td>{{ item.quantity }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <form method="POST" action="{% url 'store:order_from_prescription' prescription.id %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="{{ form.delivery_address.id_for_label }}" class="form-label fw-semibold">
+                                {{ form.delivery_address.label }}
+                            </label>
+                            {{ form.delivery_address }}
+                            {% if form.delivery_address.errors %}
+                                <div class="text-danger small mt-1">{{ form.delivery_address.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">
+                                {{ form.notes.label }}
+                            </label>
+                            {{ form.notes }}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{% url 'consultations:prescription_detail' prescription.id %}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">Submit Order to Pharmacy</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

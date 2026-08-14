@@ -44,28 +44,29 @@ def _safe_referer_redirect(request, fallback_url_name='consultations:doctor_dash
 def doctor_directory(request):
     doctors = DoctorProfile.objects.filter(is_available=True).select_related('user', 'speciality')
     selected_speciality = request.GET.get('speciality', '').strip()
-    query = (request.GET.get('search') or request.GET.get('q') or '').strip()
+    search_query = (request.GET.get('search') or request.GET.get('q') or '').strip()
 
     if selected_speciality and selected_speciality.isdigit():
         doctors = doctors.filter(speciality_id=int(selected_speciality))
 
-    if query:
+    if search_query:
         doctors = doctors.annotate(
             full_name=Concat('user__first_name', Value(' '), 'user__last_name')
         ).filter(
-            Q(user__first_name__icontains=query) |
-            Q(user__last_name__icontains=query) |
-            Q(full_name__icontains=query) |
-            Q(user__username__icontains=query) |
-            Q(speciality__name__icontains=query) |
-            Q(bio__icontains=query)
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query) |
+            Q(full_name__icontains=search_query) |
+            Q(user__username__icontains=search_query) |
+            Q(speciality__name__icontains=search_query) |
+            Q(bio__icontains=search_query)
         )
 
     context = {
         'doctors': doctors,
         'specialties': Speciality.objects.all(),
         'selected_speciality': selected_speciality,
-        'query': query,
+        'query': search_query,
+        'search': search_query,  # Ensures {{ search }} works cleanly in templates without key lookup errors
     }
     return render(request, 'consultations/doctor_directory.html', context)
 

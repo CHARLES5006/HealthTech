@@ -1,0 +1,140 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Pharmacist Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h4 mb-1 text-dark fw-bold">Pharmacist & Inventory Dashboard</h2>
+            <p class="text-muted small mb-0">Manage incoming prescription orders and update store stock.</p>
+        </div>
+        <a href="{% url 'store:add_medication' %}" class="btn btn-primary">+ Add New Medication</a>
+    </div>
+
+    <!-- Metrics Header -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border shadow-sm">
+                <div class="card-body p-3">
+                    <span class="text-muted small d-block">Pending Orders</span>
+                    <span class="h3 fw-bold text-warning mb-0">{{ pending_count }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border shadow-sm">
+                <div class="card-body p-3">
+                    <span class="text-muted small d-block">In Processing</span>
+                    <span class="h3 fw-bold text-primary mb-0">{{ processing_count }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border shadow-sm">
+                <div class="card-body p-3">
+                    <span class="text-muted small d-block">Low Stock Items</span>
+                    <span class="h3 fw-bold text-danger mb-0">{{ low_stock_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incoming Orders Table -->
+    <div class="card border shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="h6 mb-0 fw-bold text-dark">Incoming Orders</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <td class="fw-bold">#{{ order.id|stringformat:"05d" }}</td>
+                                <td>{{ order.patient.get_full_name|default:order.patient.username }}</td>
+                                <td class="small">{{ order.created_at|date:"M d, Y H:i" }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ order.get_status_display }}</span>
+                                </td>
+                                <td class="fw-semibold">${{ order.total_amount }}</td>
+                                <td class="text-end">
+                                    <a href="{% url 'store:update_order_status' order.id %}" class="btn btn-sm btn-outline-primary">Update Status</a>
+                                    <a href="{% url 'store:patient_order_detail' order.id %}" class="btn btn-sm btn-light border">View</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No active orders found.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Catalog Management -->
+    <div class="card border shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="h6 mb-0 fw-bold text-dark">Inventory Management</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Medication Name</th>
+                            <th>Category</th>
+                            <th>Unit Price</th>
+                            <th>Stock Quantity</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td class="fw-semibold">{{ product.name }} <span class="text-muted small">({{ product.dosage }})</span></td>
+                                <td class="small">{{ product.category.name|default:"Uncategorized" }}</td>
+                                <td>${{ product.unit_price }}</td>
+                                <td>
+                                    {% if product.stock_quantity <= 5 %}
+                                        <span class="badge bg-danger">{{ product.stock_quantity }} (Low)</span>
+                                    {% else %}
+                                        <span class="badge bg-success">{{ product.stock_quantity }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if product.is_active %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'store:edit_medication' product.id %}" class="btn btn-sm btn-outline-dark">Edit</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No products in inventory.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

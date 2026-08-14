@@ -1,21 +1,16 @@
-# Environment Variables & Secrets
 .env
 .env.*
 !.env.example
 
-# Python & Django Cache
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Database (In case SQLite or local dumps are lingering)
 *.sqlite3
 *.sql
 
-# Virtual Environment
 venv/
 .venv/
 env/
 
-# User Media Uploads (Don't track test images uploaded by patients/doctors)
 media/

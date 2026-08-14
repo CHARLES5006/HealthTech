@@ -72,7 +72,7 @@ class Appointment(models.Model):
         default=AppointmentStatus.PENDING,
         db_index=True
     )
-    created_at = models.DateTimeField(auto_now_auto=False, auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-appointment_date', '-appointment_time']

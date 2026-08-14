@@ -164,24 +164,37 @@
                         <li class="nav-item">
                             <a class="nav-link fw-semibold text-health" href="{% url 'dashboard' %}">Dashboard</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link fw-semibold" href="{% url 'consultations:my_prescriptions' %}">
-                                Prescriptions
-                            </a>
-                        </li>
+                        {% if user.profile.role == 'patient' %}
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold" href="{% url 'consultations:my_prescriptions' %}">
+                                    Prescriptions
+                                </a>
+                            </li>
+                        {% endif %}
                     {% endif %}
                     <li class="nav-item">
                         <a class="nav-link fw-semibold" href="{% url 'blog:post_list' %}">Blog</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link fw-semibold" href="#">Pharmacy & Store</a>
+                        <a class="nav-link fw-semibold" href="{% url 'store:store_catalog' %}">Pharmacy & Store</a>
                     </li>
                 </ul>
 
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-accent btn-md shadow-sm me-2">
-                        <i class="bi bi-chat-heart-fill me-1"></i> Chat a Doc
-                    </a>
+                    <!-- Dynamic Role-Based Call To Action -->
+                    {% if not user.is_authenticated or user.profile.role == 'patient' %}
+                        <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-accent btn-md shadow-sm me-2">
+                            <i class="bi bi-chat-heart-fill me-1"></i> Chat a Doc
+                        </a>
+                    {% elif user.profile.role == 'doctor' %}
+                        <a href="{% url 'consultations:doctor_dashboard' %}" class="btn btn-accent btn-md shadow-sm me-2">
+                            <i class="bi bi-journal-medical me-1"></i> Doctor Portal
+                        </a>
+                    {% elif user.profile.role == 'vendor' %}
+                        <a href="{% url 'store:pharmacist_dashboard' %}" class="btn btn-accent btn-md shadow-sm me-2">
+                            <i class="bi bi-shop me-1"></i> Vendor Portal
+                        </a>
+                    {% endif %}
 
                     {% if user.is_authenticated %}
                         <div class="dropdown">
@@ -218,11 +231,13 @@
                                     </a>
                                 </li>
 
-                                <li>
-                                    <a class="dropdown-item rounded-2 py-2" href="{% url 'consultations:my_prescriptions' %}">
-                                        <i class="bi bi-capsule me-2 text-health"></i> My Prescriptions
-                                    </a>
-                                </li>
+                                {% if user.profile.role == 'patient' %}
+                                    <li>
+                                        <a class="dropdown-item rounded-2 py-2" href="{% url 'consultations:my_prescriptions' %}">
+                                            <i class="bi bi-capsule me-2 text-health"></i> My Prescriptions
+                                        </a>
+                                    </li>
+                                {% endif %}
 
                                 {% if user.profile.role == 'admin' or user.is_staff %}
                                     <li>
@@ -242,7 +257,7 @@
 
                                 {% if user.profile.role == 'vendor' %}
                                     <li>
-                                        <a class="dropdown-item rounded-2 py-2 fw-semibold" href="#">
+                                        <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{% url 'store:pharmacist_dashboard' %}">
                                             <i class="bi bi-shop me-2 text-health"></i> Vendor Portal
                                         </a>
                                     </li>
