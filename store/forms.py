@@ -22,6 +22,8 @@ class MedicationItemForm(forms.ModelForm):
             'requires_prescription', 
             'description', 
             'image', 
+            'image_2',
+            'image_3',
             'is_active'
         ]
         widgets = {
@@ -31,9 +33,20 @@ class MedicationItemForm(forms.ModelForm):
             'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.00'}),
             'stock_quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
             'requires_prescription': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Medication details, usage instructions, or warnings...'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Usage details, dosage directions, storage instructions, or warnings...'}),
             'image': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'image_2': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'image_3': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        }
+        labels = {
+            'image': 'Main Feature Image',
+            'image_2': 'Secondary Product Image',
+            'image_3': 'Additional Detail Image',
+            'unit_price': 'Unit Price ($)',
+            'stock_quantity': 'Available Inventory Stock',
+            'requires_prescription': 'Requires Doctor Prescription (Rx)',
+            'is_active': 'Publish Product to Store Catalog',
         }
 
 

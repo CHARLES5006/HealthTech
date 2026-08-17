@@ -4,14 +4,21 @@
 
 {% block content %}
 <div class="container py-2">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- Dashboard Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
             <h2 class="fw-bold text-dark m-0">Pharmacy & Store Portal</h2>
-            <p class="text-muted m-0">Manage product inventory, order fulfillments, and pharmacy listings.</p>
+            <p class="text-muted m-0">Manage product inventory, upload medication catalog, and process pharmacy orders.</p>
         </div>
-        <a href="#" class="btn btn-health btn-md rounded-pill px-3">
-            <i class="bi bi-plus-lg me-1"></i> Add New Product
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{% url 'store:store_catalog' %}" class="btn btn-outline-health rounded-pill px-3 btn-md">
+                <i class="bi bi-shop me-1"></i> View Live Store
+            </a>
+            <!-- FIXED: Linked Add New Product button directly to store:add_medication -->
+            <a href="{% url 'store:add_medication' %}" class="btn btn-health btn-md rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add New Product
+            </a>
+        </div>
     </div>
 
     <!-- Stat Cards -->
@@ -19,26 +26,31 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
                 <span class="text-muted small">Pending Orders</span>
-                <h3 class="fw-bold text-warning m-0">0</h3>
+                <h3 class="fw-bold text-warning m-0">{{ pending_count|default:"0" }}</h3>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
                 <span class="text-muted small">Total Inventory Items</span>
-                <h3 class="fw-bold text-health m-0">0</h3>
+                <h3 class="fw-bold text-health m-0">{{ products.count|default:"0" }}</h3>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Completed Sales</span>
-                <h3 class="fw-bold text-primary m-0">$0.00</h3>
+                <span class="text-muted small">Low Stock Alerts (≤ 5)</span>
+                <h3 class="fw-bold text-danger m-0">{{ low_stock_count|default:"0" }}</h3>
             </div>
         </div>
     </div>
 
     <!-- Recent Orders Table -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <h5 class="fw-bold text-dark mb-3">Recent Customer Orders</h5>
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-dark mb-0">Recent Customer Orders</h5>
+            <a href="{% url 'store:pharmacist_dashboard' %}" class="text-health text-decoration-none small fw-semibold">
+                View Full Portal <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle m-0">
                 <thead class="table-light">
@@ -46,15 +58,34 @@
                         <th>Order ID</th>
                         <th>Customer</th>
                         <th>Items</th>
-                        <th>Total</th>
+                        <th>Total Amount</th>
                         <th>Status</th>
-                        <th class="text-end">Fulfill</th>
+                        <th class="text-end">Fulfill / Action</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">No pharmacy orders found.</td>
-                    </tr>
+                    {% for order in orders %}
+                        <tr>
+                            <td class="fw-bold">#{{ order.id|stringformat:"05d" }}</td>
+                            <td>{{ order.patient.get_full_name|default:order.patient.username }}</td>
+                            <td>{{ order.items.count }} item(s)</td>
+                            <td class="fw-bold text-success">${{ order.total_amount }}</td>
+                            <td>
+                                <span class="badge {% if order.status == 'COMPLETED' %}bg-success{% elif order.status == 'PENDING' %}bg-warning text-dark{% elif order.status == 'CANCELLED' %}bg-danger{% else %}bg-info{% endif %} rounded-pill px-3 py-1">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'store:update_order_status' order.id %}" class="btn btn-sm btn-outline-health rounded-pill px-3">
+                                    Manage Order
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No customer orders submitted yet.</td>
+                        </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>

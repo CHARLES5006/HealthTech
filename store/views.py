@@ -53,6 +53,7 @@ def store_catalog(request):
 def order_from_prescription(request, prescription_id):
     """
     Fulfills a digital prescription by converting its items into a StoreOrder.
+    Only maps items correctly priced and stocked by vendors.
     """
     prescription = get_object_or_404(
         Prescription.objects.select_related('doctor__user', 'appointment').prefetch_related('items'),
@@ -81,45 +82,45 @@ def order_from_prescription(request, prescription_id):
                 order.save()
 
                 total_amount = 0
+                items_added = 0
+
                 for rx_item in prescription.items.all():
-                    # Smart match search on medication catalog
+                    # Precise or fuzzy search on active catalog medications
                     matched_item = MedicationItem.objects.filter(
-                        Q(name__icontains=rx_item.medication_name) |
-                        Q(generic_name__icontains=rx_item.medication_name),
+                        Q(name__iexact=rx_item.medication_name) |
+                        Q(generic_name__iexact=rx_item.medication_name) |
+                        Q(name__icontains=rx_item.medication_name),
                         is_active=True
                     ).first()
 
-                    if not matched_item:
-                        # Safe get_or_create to prevent catalog duplication
-                        generic_category, _ = Category.objects.get_or_create(name="Prescription Medications")
-                        matched_item, _ = MedicationItem.objects.get_or_create(
-                            name=rx_item.medication_name,
-                            dosage=rx_item.dosage,
-                            defaults={
-                                'category': generic_category,
-                                'unit_price': 10.00,
-                                'stock_quantity': 50,
-                                'requires_prescription': True,
-                                'is_active': True
-                            }
+                    if matched_item:
+                        unit_price = matched_item.unit_price
+                        item_qty = rx_item.quantity if rx_item.quantity > 0 else 1
+
+                        StoreOrderItem.objects.create(
+                            order=order,
+                            medication=matched_item,
+                            quantity=item_qty,
+                            unit_price=unit_price
                         )
+                        total_amount += (unit_price * item_qty)
+                        items_added += 1
+                    else:
+                        # If a vendor hasn't cataloged this specific medication yet, 
+                        # we notify the pharmacist via order notes instead of guessing a price.
+                        unlisted_note = f"\n[Notice: '{rx_item.medication_name} ({rx_item.dosage})' was requested via Rx but requires manual price quoting by pharmacist.]"
+                        order.notes = (order.notes or "") + unlisted_note
 
-                    unit_price = matched_item.unit_price
-                    item_qty = rx_item.quantity if rx_item.quantity > 0 else 1
-
-                    StoreOrderItem.objects.create(
-                        order=order,
-                        medication=matched_item,
-                        quantity=item_qty,
-                        unit_price=unit_price
-                    )
-
-                    total_amount += (unit_price * item_qty)
+                if items_added == 0:
+                    # If none of the prescribed drugs matched the catalog, cancel order creation and warn user
+                    transaction.set_rollback(True)
+                    messages.error(request, "None of the prescribed medications are currently available in our vendor catalog. Please use 'Buy Elsewhere' or contact support.")
+                    return redirect('consultations:prescription_detail', prescription_id=prescription.id)
 
                 order.total_amount = total_amount
                 order.save()
 
-            messages.success(request, f"Pharmacy fulfillment order #{order.id:05d} submitted successfully!")
+            messages.success(request, f"Pharmacy fulfillment order #{order.id:05d} submitted successfully! Awaiting pharmacist review and price confirmation.")
             return redirect('store:patient_order_detail', order_id=order.id)
     else:
         form = PrescriptionFulfillmentForm()

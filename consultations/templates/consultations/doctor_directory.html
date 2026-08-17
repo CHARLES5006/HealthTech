@@ -15,7 +15,8 @@
                 <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3">
                     <i class="bi bi-search text-muted"></i>
                 </span>
-                <input type="text" name="search" class="form-control border-start-0 rounded-end-pill py-2" placeholder="Search by name or specialty..." value="{{ query|default:request.GET.search|default:request.GET.q }}">
+                <!-- FIXED: Replaced unsafe request.GET lookup with the 'search' context variable -->
+                <input type="text" name="search" class="form-control border-start-0 rounded-end-pill py-2" placeholder="Search by name or specialty..." value="{{ search }}">
             </div>
             <button type="submit" class="btn btn-health rounded-pill px-4">Search</button>
         </form>
@@ -66,7 +67,7 @@
                 <i class="bi bi-person-x text-muted fs-1 mb-2 d-block opacity-50"></i>
                 <h5 class="text-muted fw-semibold">No doctors found</h5>
                 <p class="text-muted small">Try searching for a different name or specialization keyword.</p>
-                {% if request.GET.search or request.GET.q or query %}
+                {% if search %}
                     <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-sm btn-secondary rounded-pill px-3 mt-2">
                         Clear Search
                     </a>

@@ -16,6 +16,13 @@ class Category(models.Model):
 
 
 class MedicationItem(models.Model):
+    vendor = models.ForeignKey(
+        User, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        related_name='vendor_products'
+    )
     category = models.ForeignKey(
         Category, 
         on_delete=models.SET_NULL, 
@@ -30,8 +37,15 @@ class MedicationItem(models.Model):
     stock_quantity = models.PositiveIntegerField(default=0)
     requires_prescription = models.BooleanField(default=True)
     description = models.TextField(blank=True, null=True)
-    image = models.ImageField(upload_to='store_products/', blank=True, null=True)
+    
+    # Feature Main Image + Additional Images
+    image = models.ImageField(upload_to='store_products/', blank=True, null=True, help_text="Main feature image")
+    image_2 = models.ImageField(upload_to='store_products/', blank=True, null=True, help_text="Secondary image")
+    image_3 = models.ImageField(upload_to='store_products/', blank=True, null=True, help_text="Additional detail image")
+    
     is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['name']
