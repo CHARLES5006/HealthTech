@@ -68,6 +68,62 @@
         </div>
     </div>
 
+    <!-- Incoming Referrals Hub Section -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h5 class="fw-bold m-0"><i class="bi bi-arrow-left-right text-primary me-2"></i>Incoming Specialist Referrals</h5>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">
+                {{ incoming_referrals.count|default:0 }} Pending Handover(s)
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle m-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Patient</th>
+                        <th>Referring Doctor</th>
+                        <th style="min-width: 300px;">Clinical Summary Notes</th>
+                        <th>Date Received</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ref in incoming_referrals %}
+                        <tr>
+                            <td class="fw-semibold">
+                                {{ ref.patient.get_full_name|default:ref.patient.username }}
+                            </td>
+                            <td>
+                                Dr. {{ ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username }}
+                                <div class="small text-muted">{{ ref.referring_doctor.speciality.name|default:"General Practitioner" }}</div>
+                            </td>
+                            <td>
+                                <div class="text-wrap text-truncate" style="max-width: 350px;">
+                                    {{ ref.clinical_summary|default:"No clinical summary notes provided." }}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="small text-muted"><i class="bi bi-calendar me-1"></i>{{ ref.created_at|date:"M d, Y" }}</div>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'consultations:doctor_book_appointment' %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                                    <i class="bi bi-calendar-plus me-1"></i> Schedule Consult
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                <i class="bi bi-inbox fs-3 d-block mb-1 text-secondary opacity-50"></i>
+                                No incoming referrals assigned at the moment.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Appointment Queue Table -->
     <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <h5 class="fw-bold mb-3">Upcoming Patient Consultations</h5>
@@ -109,10 +165,13 @@
                                 {% endif %}
                             </td>
                             <td class="text-end">
-                                <div class="d-inline-flex gap-1 align-items-center">
+                                <div class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
                                     {% if appt.status == 'APPROVED' or appt.status == 'COMPLETED' %}
                                         <a href="{% url 'consultations:add_prescription' appt.id %}" class="btn btn-sm btn-health rounded-pill px-3">
                                             <i class="bi bi-file-earmark-medical me-1"></i> Issue Prescription
+                                        </a>
+                                        <a href="{% url 'consultations:create_referral' appt.patient.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                            <i class="bi bi-share me-1"></i> Refer
                                         </a>
                                     {% endif %}
                                     <button type="button" class="btn btn-sm btn-outline-health rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#apptModal{{ appt.id }}">
@@ -135,7 +194,7 @@
     </div>
 </div>
 
-<!-- Modals Stack (Placed outside <tbody> for clean HTML validation) -->
+<!-- Modals Stack -->
 {% for appt in appointments %}
     <div class="modal fade" id="apptModal{{ appt.id }}" tabindex="-1" aria-labelledby="apptModalLabel{{ appt.id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -157,14 +216,6 @@
                         <span class="text-muted small d-block">Full Symptoms / Patient Request</span>
                         <div class="p-3 bg-light rounded-3 mt-1 text-dark" style="white-space: pre-line;">{{ appt.symptoms|default:"No details provided." }}</div>
                     </div>
-                    {% if appt.attachment %}
-                        <div class="mb-2">
-                            <span class="text-muted small d-block mb-1">Medical Attachment</span>
-                            <a href="{{ appt.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill">
-                                <i class="bi bi-paperclip me-1"></i> View Attached File
-                            </a>
-                        </div>
-                    {% endif %}
                 </div>
                 <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
                     <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
@@ -186,6 +237,9 @@
                         {% elif appt.status == 'APPROVED' %}
                             <a href="{% url 'consultations:add_prescription' appt.id %}" class="btn btn-health rounded-pill px-3">
                                 <i class="bi bi-file-earmark-medical me-1"></i> Issue Prescription
+                            </a>
+                            <a href="{% url 'consultations:create_referral' appt.patient.id %}" class="btn btn-outline-primary rounded-pill px-3">
+                                <i class="bi bi-share me-1"></i> Refer Patient
                             </a>
                             <form action="{% url 'consultations:update_appointment_status' appt.id 'COMPLETED' %}" method="post" class="d-inline">
                                 {% csrf_token %}

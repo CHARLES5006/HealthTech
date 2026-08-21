@@ -1,0 +1,73 @@
+{% extends 'accounts/common.html' %}
+
+{% block title %}Create Specialist Referral - HealthTech{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-health text-white py-3 rounded-top-4">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="bi bi-share-fill me-2"></i>Refer Patient to Specialist
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if patient %}
+                    <div class="alert alert-light border mb-4 rounded-3">
+                        <p class="mb-1 text-muted small">Referral Target Patient:</p>
+                        <h6 class="mb-0 text-dark fw-bold">
+                            {{ patient.get_full_name|default:patient.username }}
+                        </h6>
+                    </div>
+                    {% endif %}
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger rounded-3 small">
+                                {{ form.non_field_errors }}
+                            </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.target_doctor.id_for_label }}" class="form-label fw-semibold text-dark">
+                                Target Specialist
+                            </label>
+                            {{ form.target_doctor }}
+                            {% if form.target_doctor.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.target_doctor.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text small text-muted">Select an available specialist colleague. Note: Each doctor's specialty is listed alongside their name for quick identification.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="{{ form.clinical_summary.id_for_label }}" class="form-label fw-semibold text-dark">
+                                Clinical Summary & Handover Notes
+                            </label>
+                            {{ form.clinical_summary }}
+                            {% if form.clinical_summary.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.clinical_summary.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{% url 'consultations:doctor_dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                            </a>
+                            <button type="submit" class="btn btn-health px-4 fw-semibold text-white rounded-pill">
+                                <i class="bi bi-send-fill me-1"></i> Submit Referral
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

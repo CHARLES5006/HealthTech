@@ -23,11 +23,18 @@
                     <strong>{{ appointment.appointment_date|date:"N j, Y" }} at {{ appointment.appointment_time|time:"H:i" }}</strong>
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-3">
                     <span class="text-muted small d-block mb-1">Reported Complaints & Symptoms</span>
                     <div class="bg-light p-3 rounded-3 border small text-dark">
                         {{ appointment.symptoms|default:"No description provided." }}
                     </div>
+                </div>
+
+                <!-- Quick Referral Action Link Added Here -->
+                <div class="mb-4">
+                    <a href="{% url 'consultations:create_referral' appointment.patient.id %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2">
+                        <i class="bi bi-share me-1"></i> Refer Patient to Specialist
+                    </a>
                 </div>
 
                 <!-- Patient File Gallery -->

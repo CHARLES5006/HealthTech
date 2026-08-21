@@ -5,6 +5,7 @@ import qrcode
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db import transaction
@@ -120,10 +121,12 @@ def doctor_book_appointment(request):
         if form.is_valid():
             appointment = form.save(commit=False)
             appointment.doctor = doctor_profile
-            appointment.status = AppointmentStatus.APPROVED  # Auto-approved when scheduled directly by doctor
+            appointment.status = AppointmentStatus.APPROVED 
             appointment.save()
             messages.success(request, "Follow-up appointment scheduled successfully!")
             return redirect('consultations:doctor_dashboard')
+        else:
+            messages.error(request, "Please correct the errors below.")
     else:
         form = DoctorBookingForm()
 
@@ -142,13 +145,42 @@ def create_referral(request, patient_id):
             referral = form.save(commit=False)
             referral.referring_doctor = doctor_profile
             referral.patient = patient
+            referral.status = 'PENDING'
             referral.save()
             messages.success(request, "Patient successfully referred to specialist.")
-            return redirect('consultations:doctor_dashboard')
+            return redirect('consultations:doctor_referrals')
+        else:
+            messages.error(request, "Please correct the referral form errors.")
     else:
         form = ReferralForm(current_doctor=doctor_profile)
 
     return render(request, 'consultations/create_referral.html', {'form': form, 'patient': patient})
+
+
+@login_required
+@doctor_required
+def doctor_referrals(request):
+    """Hub for viewing both incoming specialist handovers and outgoing patient transfers."""
+    doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
+
+    incoming_referrals = Referral.objects.filter(target_doctor=doctor_profile).select_related(
+        'referring_doctor__user', 'referring_doctor__speciality', 'patient'
+    ).order_by('-created_at')
+
+    # Automatically mark pending incoming referrals as viewed/acknowledged when opened
+    pending_incoming = incoming_referrals.filter(status='PENDING')
+    if pending_incoming.exists():
+        pending_incoming.update(status='VIEWED')
+
+    outgoing_referrals = Referral.objects.filter(referring_doctor=doctor_profile).select_related(
+        'target_doctor__user', 'target_doctor__speciality', 'patient'
+    ).order_by('-created_at')
+
+    context = {
+        'incoming_referrals': incoming_referrals,
+        'outgoing_referrals': outgoing_referrals,
+    }
+    return render(request, 'consultations/doctor_referrals.html', context)
 
 
 @login_required
@@ -160,10 +192,18 @@ def patient_appointment_detail(request, appointment_id):
         patient=request.user
     )
     upload_form = PostBookingAttachmentForm()
+    
+    # Fetch active referrals for this patient to display a notification/notice
+    patient_referrals = Referral.objects.filter(patient=request.user).select_related(
+        'referring_doctor__user', 'referring_doctor__speciality', 
+        'target_doctor__user', 'target_doctor__speciality'
+    ).order_by('-created_at')
+
     context = {
         'appointment': appointment,
         'upload_form': upload_form,
         'remaining_file_slots': 5 - appointment.attachments.count(),
+        'patient_referrals': patient_referrals,
     }
     return render(request, 'consultations/patient_appointment_detail.html', context)
 
@@ -241,7 +281,6 @@ def update_appointment_status(request, appointment_id, new_status):
     current = appointment.status
 
     if is_doctor:
-        # Added support for IN_CONSULTATION queue state transition
         if current == AppointmentStatus.PENDING and new_status in [AppointmentStatus.APPROVED, AppointmentStatus.REJECTED]:
             appointment.status = new_status
         elif current == AppointmentStatus.APPROVED and new_status in [AppointmentStatus.IN_CONSULTATION, AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED]:
@@ -297,7 +336,10 @@ def doctor_dashboard(request):
         'today_count': today_count,
         'pending_count': pending_count,
         'total_patients': total_patients,
-        'incoming_referrals': Referral.objects.filter(target_doctor=doctor_profile, status='PENDING')
+        # Fixed query to load all targeted incoming referrals for this doctor with necessary relationships
+        'incoming_referrals': Referral.objects.filter(target_doctor=doctor_profile).select_related(
+            'referring_doctor__user', 'referring_doctor__speciality', 'patient'
+        ).order_by('-created_at')
     }
     return render(request, 'accounts/dashboards/doctor_dashboard.html', context)
 
@@ -346,6 +388,8 @@ def add_prescription(request, appointment_id):
 
             messages.success(request, "Prescription saved and consultation completed.")
             return redirect('consultations:doctor_dashboard')
+        else:
+            messages.error(request, "Please check form entries and prescription items.")
     else:
         note_form = ConsultationNoteForm(instance=note_instance)
         prescription_form = PrescriptionForm(instance=prescription_instance)
