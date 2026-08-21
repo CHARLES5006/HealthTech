@@ -5,12 +5,14 @@ from django.forms import inlineformset_factory
 from django.utils import timezone
 from .models import (
     Appointment, 
+    AppointmentAppointmentStatus if 'AppointmentAppointmentStatus' in globals() else AppointmentStatus,
     AppointmentAttachment,
     DoctorProfile, 
     Speciality, 
     ConsultationNote, 
     Prescription, 
-    PrescriptionItem
+    PrescriptionItem,
+    Referral
 )
 
 
@@ -35,7 +37,7 @@ class AppointmentForm(forms.ModelForm):
         }
         labels = {
             'appointment_date': 'Preferred Date',
-            'appointment_time': 'Preferred Time',
+            'appointment_time': 'Preferred Time (Clinic Hours: 08:00 AM - 05:00 PM)',
             'symptoms': 'Reason for Consultation / Symptoms',
         }
 
@@ -50,7 +52,17 @@ class AppointmentForm(forms.ModelForm):
         date = cleaned_data.get('appointment_date')
         time = cleaned_data.get('appointment_time')
 
+        doctor = self.doctor_profile or (self.instance.doctor if self.instance else None)
+
+        if doctor and not doctor.is_available:
+            raise forms.ValidationError("This doctor is currently offline or not accepting new appointments at the moment.")
+
         if date and time:
+            opening_time = datetime.time(8, 0)
+            closing_time = datetime.time(17, 0)
+            if not (opening_time <= time <= closing_time):
+                raise forms.ValidationError("Appointments can only be scheduled within the standard hospital working hours (8:00 AM to 5:00 PM).")
+
             now = timezone.now()
             booking_datetime = datetime.datetime.combine(date, time)
 
@@ -63,14 +75,13 @@ class AppointmentForm(forms.ModelForm):
             base_qs = Appointment.objects.filter(
                 appointment_date=date,
                 appointment_time=time,
-                status__in=['PENDING', 'APPROVED']
+                status__in=['PENDING', 'APPROVED', 'IN_CONSULTATION']
             )
             if self.instance and self.instance.pk:
                 base_qs = base_qs.exclude(pk=self.instance.pk)
 
-            doctor = self.doctor_profile or (self.instance.doctor if self.instance else None)
             if doctor and base_qs.filter(doctor=doctor).exists():
-                raise forms.ValidationError("This doctor already has a consultation scheduled for this exact time slot.")
+                raise forms.ValidationError("Dr. " + str(doctor.user.get_full_name() or doctor.user.username) + " already has a consultation scheduled for this exact time slot.")
 
             patient = self.patient or (self.instance.patient if self.instance else None)
             if patient and base_qs.filter(patient=patient).exists():
@@ -79,8 +90,41 @@ class AppointmentForm(forms.ModelForm):
         return cleaned_data
 
 
+class DoctorBookingForm(forms.ModelForm):
+    """Allows doctors to book appointments directly on behalf of a patient."""
+    patient = forms.ModelChoiceField(
+        queryset=User.objects.filter(is_staff=False, is_superuser=False),
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        help_text="Select registered patient profile."
+    )
+
+    class Meta:
+        model = Appointment
+        fields = ['patient', 'appointment_date', 'appointment_time', 'symptoms']
+        widgets = {
+            'appointment_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'appointment_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+            'symptoms': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Clinical indication for follow-up...'}),
+        }
+
+
+class ReferralForm(forms.ModelForm):
+    class Meta:
+        model = Referral
+        fields = ['target_doctor', 'clinical_summary']
+        widgets = {
+            'target_doctor': forms.Select(attrs={'class': 'form-select'}),
+            'clinical_summary': forms.Textarea(attrs={'rows': 4, 'class': 'form-control', 'placeholder': 'Detailed clinical handover notes for the specialist...'}),
+        }
+
+    def __init__(self, *args, current_doctor=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if current_doctor:
+            # Exclude self from referral choices
+            self.fields['target_doctor'].queryset = DoctorProfile.objects.exclude(id=current_doctor.id)
+
+
 class PostBookingAttachmentForm(forms.Form):
-    """Simple form for uploading post-booking attachments."""
     attachment = forms.FileField(
         required=True,
         widget=forms.FileInput(attrs={
@@ -100,7 +144,7 @@ class PostBookingAttachmentForm(forms.Form):
             ext = os.path.splitext(file.name)[1].lower()
             valid_extensions = ['.pdf', '.png', '.jpg', '.jpeg', '.webp']
             if ext not in valid_extensions:
-                raise forms.ValidationError("Unsupported format. Please upload a PDF or image (.jpg, .png, .webp).")
+                raise forms.ValidationError("Unsupported format. Please upload a PDF or image.")
         return file
 
 
@@ -120,7 +164,7 @@ class DoctorProfileForm(forms.ModelForm):
             'years_of_experience': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
             'consultation_fee': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'signature': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
-            'bio': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Tell patients about your medical background and practice...'}),
+            'bio': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
             'is_available': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
         }
 
@@ -130,19 +174,9 @@ class ConsultationNoteForm(forms.ModelForm):
         model = ConsultationNote
         fields = ['diagnosis', 'clinical_notes', 'follow_up_date']
         widgets = {
-            'diagnosis': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'e.g., Acute Bacterial Bronchitis'
-            }),
-            'clinical_notes': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 4,
-                'placeholder': 'Record subjective complaints, objective exam observations, and assessment...'
-            }),
-            'follow_up_date': forms.DateInput(attrs={
-                'type': 'date',
-                'class': 'form-control'
-            }),
+            'diagnosis': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Acute Bacterial Bronchitis'}),
+            'clinical_notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            'follow_up_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -155,11 +189,7 @@ class PrescriptionForm(forms.ModelForm):
         model = Prescription
         fields = ['general_instructions']
         widgets = {
-            'general_instructions': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 3,
-                'placeholder': 'e.g., Take medications with full glass of water after meals. Avoid alcohol.'
-            })
+            'general_instructions': forms.Textarea(attrs={'class': 'form-control', 'rows': 3})
         }
 
 
@@ -171,9 +201,9 @@ PrescriptionItemFormSet = inlineformset_factory(
     can_delete=True,
     widgets={
         'medication_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Medication Name'}),
-        'dosage': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dosage (e.g., 500mg)'}),
-        'frequency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Frequency (e.g., 3x daily)'}),
-        'duration': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Duration (e.g., 7 days)'}),
-        'quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'placeholder': 'Qty'}),
+        'dosage': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dosage'}),
+        'frequency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Frequency'}),
+        'duration': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Duration'}),
+        'quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': '1'}),
     }
 )

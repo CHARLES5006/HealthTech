@@ -19,6 +19,22 @@ from .forms import (
 )
 
 
+def is_vendor_or_staff(user):
+    """
+    Secure permission check: verifies if the logged-in user is staff, 
+    a superuser, has an active vendor profile, or has a vendor/pharmacist user_type.
+    """
+    if not user.is_authenticated:
+        return False
+    
+    return (
+        user.is_staff or 
+        user.is_superuser or
+        hasattr(user, 'vendor_profile') or
+        getattr(user, 'user_type', None) in ['vendor', 'pharmacist', 'staff']
+    )
+
+
 def store_catalog(request):
     """
     Public / Patient view of available pharmacy products and medications.
@@ -61,7 +77,6 @@ def order_from_prescription(request, prescription_id):
         patient=request.user
     )
 
-    # Prevent duplicate active orders for the same prescription
     existing_order = StoreOrder.objects.filter(
         prescription=prescription,
         status__in=[StoreOrderStatus.PENDING, StoreOrderStatus.PROCESSING, StoreOrderStatus.READY]
@@ -85,7 +100,6 @@ def order_from_prescription(request, prescription_id):
                 items_added = 0
 
                 for rx_item in prescription.items.all():
-                    # Precise or fuzzy search on active catalog medications
                     matched_item = MedicationItem.objects.filter(
                         Q(name__iexact=rx_item.medication_name) |
                         Q(generic_name__iexact=rx_item.medication_name) |
@@ -106,13 +120,10 @@ def order_from_prescription(request, prescription_id):
                         total_amount += (unit_price * item_qty)
                         items_added += 1
                     else:
-                        # If a vendor hasn't cataloged this specific medication yet, 
-                        # we notify the pharmacist via order notes instead of guessing a price.
                         unlisted_note = f"\n[Notice: '{rx_item.medication_name} ({rx_item.dosage})' was requested via Rx but requires manual price quoting by pharmacist.]"
                         order.notes = (order.notes or "") + unlisted_note
 
                 if items_added == 0:
-                    # If none of the prescribed drugs matched the catalog, cancel order creation and warn user
                     transaction.set_rollback(True)
                     messages.error(request, "None of the prescribed medications are currently available in our vendor catalog. Please use 'Buy Elsewhere' or contact support.")
                     return redirect('consultations:prescription_detail', prescription_id=prescription.id)
@@ -146,7 +157,7 @@ def patient_order_detail(request, order_id):
         id=order_id
     )
 
-    if order.patient != request.user and not request.user.is_staff:
+    if order.patient != request.user and not is_vendor_or_staff(request.user):
         messages.error(request, "Access denied.")
         return redirect('store:store_catalog')
 
@@ -156,14 +167,19 @@ def patient_order_detail(request, order_id):
 @login_required
 def pharmacist_dashboard(request):
     """
-    Dashboard for pharmacists / store admins to review incoming orders and manage inventory.
+    Dashboard for pharmacists / store vendors to review incoming orders and manage inventory.
     """
-    if not request.user.is_staff and not hasattr(request.user, 'doctor_profile'):
-        messages.error(request, "Pharmacist or staff access required.")
+    if not is_vendor_or_staff(request.user):
+        messages.error(request, "Access denied. Vendor or pharmacist credentials required.")
         return redirect('store:store_catalog')
 
     orders = StoreOrder.objects.select_related('patient', 'prescription__doctor__user').prefetch_related('items__medication')
-    products = MedicationItem.objects.select_related('category')
+    
+    # Restrict products to vendor if they are not staff/superuser
+    if hasattr(request.user, 'vendor_profile') and not request.user.is_staff and not request.user.is_superuser:
+        products = MedicationItem.objects.filter(vendor=request.user).select_related('category')
+    else:
+        products = MedicationItem.objects.select_related('category')
 
     pending_count = orders.filter(status=StoreOrderStatus.PENDING).count()
     processing_count = orders.filter(status=StoreOrderStatus.PROCESSING).count()
@@ -181,7 +197,7 @@ def pharmacist_dashboard(request):
 
 @login_required
 def update_order_status(request, order_id):
-    if not request.user.is_staff and not hasattr(request.user, 'doctor_profile'):
+    if not is_vendor_or_staff(request.user):
         messages.error(request, "Access denied.")
         return redirect('store:store_catalog')
 
@@ -194,7 +210,6 @@ def update_order_status(request, order_id):
                 updated_order = form.save()
                 new_status = updated_order.status
 
-                # Automatic inventory stock reduction upon order processing
                 if new_status in [StoreOrderStatus.PROCESSING, StoreOrderStatus.READY, StoreOrderStatus.COMPLETED]:
                     if not updated_order.stock_deducted:
                         for item in updated_order.items.all():
@@ -204,7 +219,6 @@ def update_order_status(request, order_id):
                         updated_order.stock_deducted = True
                         updated_order.save(update_fields=['stock_deducted'])
 
-                # Restore stock if order gets cancelled
                 elif new_status == StoreOrderStatus.CANCELLED and updated_order.stock_deducted:
                     for item in updated_order.items.all():
                         MedicationItem.objects.filter(id=item.medication.id).update(
@@ -223,16 +237,25 @@ def update_order_status(request, order_id):
 
 @login_required
 def add_edit_medication(request, item_id=None):
-    if not request.user.is_staff and not hasattr(request.user, 'doctor_profile'):
-        messages.error(request, "Access denied.")
+    if not is_vendor_or_staff(request.user):
+        messages.error(request, "Access denied. You do not have permission to manage this inventory.")
         return redirect('store:store_catalog')
 
     medication = get_object_or_404(MedicationItem, id=item_id) if item_id else None
 
+    # Strict check: ensure vendors can only edit their own uploaded products unless admin/staff
+    if medication and medication.vendor and medication.vendor != request.user and not request.user.is_staff and not request.user.is_superuser:
+        messages.error(request, "Security violation: You do not own this product and cannot edit it.")
+        return redirect('store:pharmacist_dashboard')
+
     if request.method == 'POST':
         form = MedicationItemForm(request.POST, request.FILES, instance=medication)
         if form.is_valid():
-            saved_item = form.save()
+            saved_item = form.save(commit=False)
+            if not saved_item.vendor:
+                saved_item.vendor = request.user
+            saved_item.save()
+            
             action = "updated" if medication else "added to catalog"
             messages.success(request, f"Medication '{saved_item.name}' {action} successfully!")
             return redirect('store:pharmacist_dashboard')

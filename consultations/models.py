@@ -25,11 +25,10 @@ class DoctorProfile(models.Model):
         related_name='doctors'
     )
     license_number = models.CharField(max_length=50, unique=True)
-    consultation_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
+    consultation_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     is_available = models.BooleanField(default=True)
     years_of_experience = models.PositiveIntegerField(default=1)
     bio = models.TextField(blank=True, null=True, help_text="Short biography or statement about your practice.")
-    # Signature image uploaded during profile edit
     signature = models.ImageField(
         upload_to='doctor_signatures/', 
         blank=True, 
@@ -55,6 +54,7 @@ class DoctorProfile(models.Model):
 class AppointmentStatus(models.TextChoices):
     PENDING = 'PENDING', 'Pending Approval'
     APPROVED = 'APPROVED', 'Approved'
+    IN_CONSULTATION = 'IN_CONSULTATION', 'In Consultation'
     REJECTED = 'REJECTED', 'Rejected'
     COMPLETED = 'COMPLETED', 'Completed'
     CANCELLED = 'CANCELLED', 'Cancelled'
@@ -82,10 +82,6 @@ class Appointment(models.Model):
 
 
 class AppointmentAttachment(models.Model):
-    """
-    Model to handle multi-file uploads (up to 5 per appointment)
-    for complaint photos, skin rash images, or lab reports.
-    """
     appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name='attachments')
     file = models.FileField(upload_to='consultation_attachments/')
     uploaded_at = models.DateTimeField(auto_now_add=True)
@@ -136,3 +132,19 @@ class PrescriptionItem(models.Model):
 
     def __str__(self):
         return f"{self.medication_name} - {self.dosage} ({self.frequency})"
+
+
+class Referral(models.Model):
+    referring_doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='outgoing_referrals')
+    target_doctor = models.ForeignKey(DoctorProfile, on_delete=models.CASCADE, related_name='incoming_referrals')
+    patient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='patient_referrals')
+    clinical_summary = models.TextField(help_text="Reason for referral and patient history summary.")
+    status = models.CharField(
+        max_length=20,
+        choices=[('PENDING', 'Pending Acceptance'), ('ACCEPTED', 'Accepted'), ('DECLINED', 'Declined')],
+        default='PENDING'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Referral from Dr. {self.referring_doctor.user.username} to Dr. {self.target_doctor.user.username} for {self.patient.username}"

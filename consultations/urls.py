@@ -7,15 +7,17 @@ urlpatterns = [
     # Doctor Directory & Booking
     path('doctors/', views.doctor_directory, name='doctor_directory'),
     path('book/<int:doctor_id>/', views.book_appointment, name='book_appointment'),
+    path('doctor/book/', views.doctor_book_appointment, name='doctor_book_appointment'),
     path('appointment/<int:appointment_id>/detail/', views.patient_appointment_detail, name='patient_appointment_detail'),
     path('appointment/<int:appointment_id>/attachment/upload/', views.upload_appointment_attachment, name='upload_appointment_attachment'),
     path('reschedule/<int:appointment_id>/', views.reschedule_appointment, name='reschedule_appointment'),
     
-    # Doctor Workspace
+    # Doctor Workspace & Referrals
     path('dashboard/', views.doctor_dashboard, name='doctor_dashboard'),
     path('profile/edit/', views.edit_doctor_profile, name='edit_doctor_profile'),
     path('availability/toggle/', views.toggle_doctor_availability, name='toggle_doctor_availability'),
     path('appointment/<int:appointment_id>/status/<str:new_status>/', views.update_appointment_status, name='update_appointment_status'),
+    path('refer/<int:patient_id>/', views.create_referral, name='create_referral'),
 
     # Consultations & Patient Prescriptions
     path('appointment/<int:appointment_id>/prescription/add/', views.add_prescription, name='add_prescription'),

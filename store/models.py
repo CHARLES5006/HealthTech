@@ -44,7 +44,7 @@ class MedicationItem(models.Model):
     image_3 = models.ImageField(upload_to='store_products/', blank=True, null=True, help_text="Additional detail image")
     
     is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -91,7 +91,7 @@ class StoreOrder(models.Model):
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     delivery_address = models.TextField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True, help_text="Pharmacist or patient order notes.")
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True,null=True,blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

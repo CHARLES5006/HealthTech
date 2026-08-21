@@ -6,24 +6,26 @@
 <div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <div class="card border shadow-sm">
-                <div class="card-header bg-white py-3">
-                    <h2 class="h5 mb-0 fw-bold text-dark">
-                        {% if medication %}Edit Medication: {{ medication.name }}{% else %}Add New Medication to Catalog{% endif %}
-                    </h2>
+            <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+                <div class="border-bottom pb-3 mb-4">
+                    <h3 class="h5 mb-0 fw-bold text-dark">
+                        {% if medication %}<i class="bi bi-pencil-square me-2 text-health"></i>Edit Medication: {{ medication.name }}{% else %}<i class="bi bi-box-seam-fill me-2 text-health"></i>Add New Medication to Catalog{% endif %}
+                    </h3>
                 </div>
-                <div class="card-body p-4">
-                    <form method="POST" enctype="multipart/form-data" action="{% if medication %}{% url 'store:edit_medication' medication.id %}{% else %}{% url 'store:add_medication' %}{% endif %}">
+                <div class="card-body p-0">
+                    <form method="POST" enctype="multipart/form-data" action="{% if medication %}{% url 'store:edit_medication' medication.id %}{% else %}{% url 'store:add_medication' %}{% endif %}" novalidate>
                         {% csrf_token %}
                         
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label for="{{ form.name.id_for_label }}" class="form-label fw-semibold">Medication Name</label>
                                 {{ form.name }}
+                                {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label for="{{ form.generic_name.id_for_label }}" class="form-label fw-semibold">Generic Name</label>
                                 {{ form.generic_name }}
+                                {% if form.generic_name.errors %}<div class="text-danger small mt-1">{{ form.generic_name.errors.0 }}</div>{% endif %}
                             </div>
                         </div>
 
@@ -31,14 +33,17 @@
                             <div class="col-md-4">
                                 <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">Category</label>
                                 {{ form.category }}
+                                {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-4">
                                 <label for="{{ form.dosage.id_for_label }}" class="form-label fw-semibold">Dosage / Strength</label>
                                 {{ form.dosage }}
+                                {% if form.dosage.errors %}<div class="text-danger small mt-1">{{ form.dosage.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-4">
                                 <label for="{{ form.unit_price.id_for_label }}" class="form-label fw-semibold">Unit Price ($)</label>
                                 {{ form.unit_price }}
+                                {% if form.unit_price.errors %}<div class="text-danger small mt-1">{{ form.unit_price.errors.0 }}</div>{% endif %}
                             </div>
                         </div>
 
@@ -46,16 +51,19 @@
                             <div class="col-md-6">
                                 <label for="{{ form.stock_quantity.id_for_label }}" class="form-label fw-semibold">Stock Quantity</label>
                                 {{ form.stock_quantity }}
+                                {% if form.stock_quantity.errors %}<div class="text-danger small mt-1">{{ form.stock_quantity.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
-                                <label for="{{ form.image.id_for_label }}" class="form-label fw-semibold">Product Image</label>
+                                <label for="{{ form.image.id_for_label }}" class="form-label fw-semibold">Product Feature Image</label>
                                 {{ form.image }}
+                                {% if form.image.errors %}<div class="text-danger small mt-1">{{ form.image.errors.0 }}</div>{% endif %}
                             </div>
                         </div>
 
                         <div class="mb-3">
                             <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">Description & Warnings</label>
                             {{ form.description }}
+                            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="row g-3 mb-4">
@@ -78,8 +86,8 @@
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center border-top pt-3">
-                            <a href="{% url 'store:pharmacist_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
-                            <button type="submit" class="btn btn-primary px-4">Save Medication</button>
+                            <a href="{% url 'store:pharmacist_dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-health rounded-pill px-4">Save Medication</button>
                         </div>
                     </form>
                 </div>

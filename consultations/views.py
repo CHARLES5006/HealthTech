@@ -21,10 +21,13 @@ from .models import (
     AppointmentAttachment,
     AppointmentStatus, 
     ConsultationNote, 
-    Prescription
+    Prescription,
+    Referral
 )
 from .forms import (
     AppointmentForm, 
+    DoctorBookingForm,
+    ReferralForm,
     PostBookingAttachmentForm,
     DoctorProfileForm, 
     ConsultationNoteForm, 
@@ -34,7 +37,6 @@ from .forms import (
 
 
 def _safe_referer_redirect(request, fallback_url_name='consultations:doctor_dashboard'):
-    """Helper to safely redirect back to HTTP_REFERER or fall back to an internal named route."""
     referer = request.META.get('HTTP_REFERER')
     if referer and url_has_allowed_host_and_scheme(url=referer, allowed_hosts={request.get_host()}):
         return redirect(referer)
@@ -66,7 +68,7 @@ def doctor_directory(request):
         'specialties': Speciality.objects.all(),
         'selected_speciality': selected_speciality,
         'query': search_query,
-        'search': search_query,  # Ensures {{ search }} works cleanly in templates without key lookup errors
+        'search': search_query,
     }
     return render(request, 'consultations/doctor_directory.html', context)
 
@@ -81,15 +83,9 @@ def book_appointment(request, doctor_id):
         return redirect('consultations:doctor_directory')
 
     if request.method == 'POST':
-        form = AppointmentForm(
-            request.POST, 
-            doctor_profile=doctor_profile, 
-            patient=request.user
-        )
-        # Process multiple uploaded files from input name 'attachments'
+        form = AppointmentForm(request.POST, doctor_profile=doctor_profile, patient=request.user)
         uploaded_files = request.FILES.getlist('attachments')
 
-        # Limit total files to a maximum of 5
         if len(uploaded_files) > 5:
             messages.error(request, "You can upload a maximum of 5 complaint images/documents.")
         elif form.is_valid():
@@ -100,45 +96,70 @@ def book_appointment(request, doctor_id):
                 appointment.status = AppointmentStatus.PENDING
                 appointment.save()
 
-                # Save up to 5 multi-file attachments
                 for file_obj in uploaded_files:
-                    AppointmentAttachment.objects.create(
-                        appointment=appointment,
-                        file=file_obj
-                    )
+                    AppointmentAttachment.objects.create(appointment=appointment, file=file_obj)
 
-            doctor_name = doctor_profile.user.get_full_name() or doctor_profile.user.username
-            messages.success(
-                request, 
-                f"Your appointment request with Dr. {doctor_name} has been submitted successfully!"
-            )
+            messages.success(request, "Your appointment request has been submitted successfully!")
             return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
         else:
             messages.error(request, "Please correct the errors in the form below.")
     else:
         form = AppointmentForm(doctor_profile=doctor_profile, patient=request.user)
 
-    context = {
-        'form': form,
-        'doctor': doctor_profile,
-    }
-    return render(request, 'consultations/book_appointment.html', context)
+    return render(request, 'consultations/book_appointment.html', {'form': form, 'doctor': doctor_profile})
+
+
+@login_required
+@doctor_required
+def doctor_book_appointment(request):
+    """Allows doctors to book direct consultations/follow-ups for patients."""
+    doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
+
+    if request.method == 'POST':
+        form = DoctorBookingForm(request.POST)
+        if form.is_valid():
+            appointment = form.save(commit=False)
+            appointment.doctor = doctor_profile
+            appointment.status = AppointmentStatus.APPROVED  # Auto-approved when scheduled directly by doctor
+            appointment.save()
+            messages.success(request, "Follow-up appointment scheduled successfully!")
+            return redirect('consultations:doctor_dashboard')
+    else:
+        form = DoctorBookingForm()
+
+    return render(request, 'consultations/doctor_book_appointment.html', {'form': form})
+
+
+@login_required
+@doctor_required
+def create_referral(request, patient_id):
+    doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
+    patient = get_object_or_404(User, id=patient_id)
+
+    if request.method == 'POST':
+        form = ReferralForm(request.POST, current_doctor=doctor_profile)
+        if form.is_valid():
+            referral = form.save(commit=False)
+            referral.referring_doctor = doctor_profile
+            referral.patient = patient
+            referral.save()
+            messages.success(request, "Patient successfully referred to specialist.")
+            return redirect('consultations:doctor_dashboard')
+    else:
+        form = ReferralForm(current_doctor=doctor_profile)
+
+    return render(request, 'consultations/create_referral.html', {'form': form, 'patient': patient})
 
 
 @login_required
 @patient_required
 def patient_appointment_detail(request, appointment_id):
-    """
-    Dedicated view for patients to view appointment status, details, 
-    and upload additional complaint files post-booking.
-    """
     appointment = get_object_or_404(
         Appointment.objects.prefetch_related('attachments'), 
         id=appointment_id, 
         patient=request.user
     )
     upload_form = PostBookingAttachmentForm()
-
     context = {
         'appointment': appointment,
         'upload_form': upload_form,
@@ -151,28 +172,15 @@ def patient_appointment_detail(request, appointment_id):
 @patient_required
 @require_POST
 def upload_appointment_attachment(request, appointment_id):
-    """
-    Handles post-booking complaint file uploads while strictly enforcing 
-    a limit of 5 total attachments per appointment.
-    """
     appointment = get_object_or_404(Appointment, id=appointment_id, patient=request.user)
-    current_count = appointment.attachments.count()
-
-    if current_count >= 5:
-        messages.error(request, "Maximum limit of 5 attachments reached for this appointment.")
+    if appointment.attachments.count() >= 5:
+        messages.error(request, "Maximum limit of 5 attachments reached.")
         return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
 
     form = PostBookingAttachmentForm(request.POST, request.FILES)
     if form.is_valid():
-        uploaded_file = form.cleaned_data['attachment']
-        AppointmentAttachment.objects.create(
-            appointment=appointment,
-            file=uploaded_file
-        )
-        messages.success(request, "Additional complaint document uploaded successfully!")
-    else:
-        messages.error(request, "Failed to upload file. Please check file format and size (Max 10MB).")
-
+        AppointmentAttachment.objects.create(appointment=appointment, file=form.cleaned_data['attachment'])
+        messages.success(request, "Document uploaded successfully!")
     return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
 
 
@@ -180,49 +188,35 @@ def upload_appointment_attachment(request, appointment_id):
 @patient_required
 def reschedule_appointment(request, appointment_id):
     appointment = get_object_or_404(Appointment, id=appointment_id, patient=request.user)
-
     if appointment.status not in [AppointmentStatus.PENDING, AppointmentStatus.APPROVED]:
-        messages.error(request, "Completed or cancelled appointments cannot be rescheduled.")
+        messages.error(request, "This appointment cannot be rescheduled.")
         return redirect('consultations:doctor_directory')
 
     if request.method == 'POST':
-        form = AppointmentForm(
-            request.POST, 
-            instance=appointment, 
-            doctor_profile=appointment.doctor, 
-            patient=request.user
-        )
+        form = AppointmentForm(request.POST, instance=appointment, doctor_profile=appointment.doctor, patient=request.user)
         if form.is_valid():
-            rescheduled_appointment = form.save(commit=False)
-            rescheduled_appointment.status = AppointmentStatus.PENDING
-            rescheduled_appointment.save()
-            messages.success(request, "Your appointment has been rescheduled and is pending doctor confirmation.")
+            rescheduled = form.save(commit=False)
+            rescheduled.status = AppointmentStatus.PENDING
+            rescheduled.save()
+            messages.success(request, "Appointment rescheduled successfully.")
             return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
-        else:
-            messages.error(request, "Please resolve the errors below.")
     else:
         form = AppointmentForm(instance=appointment, doctor_profile=appointment.doctor, patient=request.user)
 
-    context = {
-        'form': form,
-        'appointment': appointment,
-        'doctor': appointment.doctor,
-    }
-    return render(request, 'consultations/reschedule_appointment.html', context)
+    return render(request, 'consultations/reschedule_appointment.html', {'form': form, 'appointment': appointment})
 
 
 @login_required
 @doctor_required
 def edit_doctor_profile(request):
     doctor_profile = DoctorProfile.objects.filter(user=request.user).first()
-
     if request.method == 'POST':
         form = DoctorProfileForm(request.POST, request.FILES, instance=doctor_profile)
         if form.is_valid():
             profile = form.save(commit=False)
             profile.user = request.user
             profile.save()
-            messages.success(request, "Your medical practice profile and signature have been updated!")
+            messages.success(request, "Profile updated successfully!")
             return redirect('consultations:doctor_dashboard')
     else:
         form = DoctorProfileForm(instance=doctor_profile)
@@ -241,29 +235,32 @@ def update_appointment_status(request, appointment_id, new_status):
     is_patient = request.user == appointment.patient
 
     if not (is_doctor or is_patient):
-        messages.error(request, "You are not authorized to modify this appointment.")
+        messages.error(request, "Unauthorized action.")
         return _safe_referer_redirect(request)
 
     current = appointment.status
 
     if is_doctor:
+        # Added support for IN_CONSULTATION queue state transition
         if current == AppointmentStatus.PENDING and new_status in [AppointmentStatus.APPROVED, AppointmentStatus.REJECTED]:
             appointment.status = new_status
-        elif current == AppointmentStatus.APPROVED and new_status in [AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED]:
+        elif current == AppointmentStatus.APPROVED and new_status in [AppointmentStatus.IN_CONSULTATION, AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED]:
+            appointment.status = new_status
+        elif current == AppointmentStatus.IN_CONSULTATION and new_status == AppointmentStatus.COMPLETED:
             appointment.status = new_status
         else:
-            messages.error(request, f"Cannot change appointment status from {current} to {new_status}.")
+            messages.error(request, f"Invalid status shift from {current} to {new_status}.")
             return _safe_referer_redirect(request)
 
     elif is_patient:
         if current in [AppointmentStatus.PENDING, AppointmentStatus.APPROVED] and new_status == AppointmentStatus.CANCELLED:
             appointment.status = AppointmentStatus.CANCELLED
         else:
-            messages.error(request, "Patients can only cancel active or pending appointments.")
+            messages.error(request, "Cancellation not permitted at this stage.")
             return _safe_referer_redirect(request)
 
     appointment.save()
-    messages.success(request, f"Appointment status successfully updated to {appointment.get_status_display()}.")
+    messages.success(request, f"Status updated to {appointment.get_status_display()}.")
     return _safe_referer_redirect(request)
 
 
@@ -274,10 +271,7 @@ def toggle_doctor_availability(request):
     doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
     doctor_profile.is_available = not doctor_profile.is_available
     doctor_profile.save()
-    
-    state_msg = "Online and accepting patients" if doctor_profile.is_available else "Offline"
-    messages.success(request, f"Your status has been set to: {state_msg}")
-    
+    messages.success(request, f"Availability set to: {'Online' if doctor_profile.is_available else 'Offline'}")
     return _safe_referer_redirect(request)
 
 
@@ -303,6 +297,7 @@ def doctor_dashboard(request):
         'today_count': today_count,
         'pending_count': pending_count,
         'total_patients': total_patients,
+        'incoming_referrals': Referral.objects.filter(target_doctor=doctor_profile, status='PENDING')
     }
     return render(request, 'accounts/dashboards/doctor_dashboard.html', context)
 
@@ -310,20 +305,12 @@ def doctor_dashboard(request):
 @login_required
 @doctor_required
 def add_prescription(request, appointment_id):
-    """
-    Doctor Workbench: Writes notes, issues prescription, and reviews all 
-    patient-uploaded complaint images/reports directly in the side gallery.
-    """
     doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
     appointment = get_object_or_404(
         Appointment.objects.prefetch_related('attachments'), 
         id=appointment_id, 
         doctor=doctor_profile
     )
-
-    if appointment.status in [AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED]:
-        messages.error(request, "Cannot issue prescriptions for cancelled or rejected appointments.")
-        return redirect('consultations:doctor_dashboard')
 
     note_instance = getattr(appointment, 'consultation_note', None)
     prescription_instance = getattr(appointment, 'prescription', None)
@@ -357,10 +344,8 @@ def add_prescription(request, appointment_id):
                 appointment.status = AppointmentStatus.COMPLETED
                 appointment.save()
 
-            messages.success(request, f"Prescription issued successfully for patient {appointment.patient.get_full_name() or appointment.patient.username}!")
+            messages.success(request, "Prescription saved and consultation completed.")
             return redirect('consultations:doctor_dashboard')
-        else:
-            messages.error(request, "Please correct the errors in the consultation or prescription forms.")
     else:
         note_form = ConsultationNoteForm(instance=note_instance)
         prescription_form = PrescriptionForm(instance=prescription_instance)
@@ -378,17 +363,12 @@ def add_prescription(request, appointment_id):
 @login_required
 @patient_required
 def prescription_detail(request, prescription_id):
-    """
-    Renders official digital prescription document with centered QR verification code 
-    and doctor profile uploaded digital signature.
-    """
     prescription = get_object_or_404(
         Prescription.objects.select_related('appointment', 'patient', 'doctor__user').prefetch_related('items'),
         id=prescription_id,
         patient=request.user
     )
 
-    # Generate QR Code in Pure Python via BytesIO buffer
     rx_formatted_id = f"#RX-{prescription.id:05d}"
     qr_payload = (
         f"VERIFIED PRESCRIPTION\n"
