@@ -1,6 +1,6 @@
 # consultations/admin.py
 from django.contrib import admin
-from .models import Speciality, DoctorProfile, Appointment
+from .models import Speciality, DoctorProfile, Appointment, Referral
 
 
 @admin.register(Speciality)
@@ -22,3 +22,7 @@ class AppointmentAdmin(admin.ModelAdmin):
     list_filter = ('status', 'appointment_date')
     # FIXED: doctor__user__username instead of doctor__username
     search_fields = ('patient__username', 'doctor__user__username', 'doctor__user__first_name', 'doctor__user__last_name', 'symptoms')
+@admin.register(Referral)
+class ReferralAdmin(admin.ModelAdmin):
+    list_display = ('id', 'referring_doctor', 'target_doctor', 'patient', 'status', 'created_at')
+    list_filter = ('status', 'created_at')

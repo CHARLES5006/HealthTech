@@ -1,0 +1,262 @@
+why didnt you finish this the last part , We are finally ready for Step 4: The
+Booking Engine. The foundation is rock solid, so now we get to build the actual
+feature that patients will use to see a doctor. Before we write the HTML form
+that the patient clicks on, we need to make sure the database "box" that holds
+the appointment has all the right compartments. Let's look at your Appointment
+model (this should be inside your consultations/models.py file). Typically, a
+robust appointment model needs these fields: The People: Patient (ForeignKey)
+and Doctor (ForeignKey). The When: Date and Time of the consultation. The Why: A
+text box for the patient's symptoms or reason for the visit. The Status: Is this
+booking Pending, Confirmed, Completed, or Canceled? The Where (Optional): A link
+for a virtual video call (like Google Meet or Zoom) if you are doing
+tele-health. Can you copy and paste your Appointment model here so we can review
+it together? If you haven't created one yet, let me know and I will write the
+perfect one for you. the where , a link for virtual video call maybe google meet
+or zoom , but how do we achieve that, also this isnt meeting a full standard
+health platform , how can they put in their vitals? age , blood group , i mean
+the doctors should be able to record patients vitals , each vitals is set
+specifically for each patient without a clash... 2. Notifications System Users
+need to know when things happen without refreshing the page. Email/In-App
+Alerts: Trigger notifications when a patient books an appointment, a doctor
+approves/rejects it, or an appointment is rescheduled. is this a sure validated
+thing we have done lets be sure we have done this  Project Roadmap & Deferred
+TODO List 1. 💊 Pharmacy & E-Prescription Fulfillment Module (Next Up) Pharmacy
+Inventory: Models for medicine stock (Medication, Category, StockQuantity,
+UnitPrice). Pharmacist Role & Dashboard: A dedicated dashboard for pharmacists
+to view incoming patient prescriptions, verify digital QR codes/signatures, and
+mark items as dispensed. Prescription Order Pipeline: Allowing patients to send
+an issued prescription directly to an in-house or partner pharmacy for order
+fulfillment. Order Tracking: Status tracking (Pending Approval,
+Processing/Dispensing, Ready for Pickup, Completed). 2. 💳 Billing & Payment
+Gateway (Mock/Integration) Consultation fee checkout before/after booking.
+Pharmacy invoice calculation and payment collection. Patient payment history &
+invoice download. 3. 📑 Patient EHR / Comprehensive Health Records A centralized
+patient medical record aggregating all past consultation notes, lab attachments,
+and active/past prescriptions into a single timeline. 4. 🔔 System Notifications
+& Alerts In-app alert feeds and email/SMS triggers for appointment status
+changes, prescription readiness, and follow-up reminders. this again , Added to
+TODO (High Priority Post-Store): [ ] User Account Deletion Flow: Add a
+delete_account view in accounts. Add a password/confirmation step to prevent
+accidental deletion. Decide on soft deletion (marking is_active = False to
+preserve health/prescription history for legal retention) vs. hard deletion. i
+am digging all of these from our conversation Password Reset via SMTP: Configure
+Django EMAIL_BACKEND, EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER,
+EMAIL_HOST_PASSWORD, and EMAIL_USE_TLS in settings.py. Implement standard Django
+auth views (PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView,
+PasswordResetCompleteView). Create email HTML/text templates for password reset
+links. [ ] Blog Subscription & Automated Email Notifications: Build Subscriber
+model with email validation and active status flags. Implement post-save signal
+(post_save) on BlogPost model to dispatch HTML email updates to all active
+subscribers via SMTP upon publishing a new post. this too asks Saved for Later
+(Project Backlog) Real-Time Live Chat & Video ("Chat a Doc"): Upgrading
+appointment communications to WebSockets (Django Channels) or WebRTC for live
+audio/video consultation rooms. Payment Gateway Integration: Connecting
+Paystack, Flutterwave, or Stripe to handle consultation fees and online pharmacy
+cart checkouts. Notifications System: Email and in-app notifications for
+appointment status updates (Approved/Rejected/Rescheduled), prescription alerts,
+and order shipping tracking. Smart Inventory Matching: Adding fuzzy-search logic
+so prescribed medication names automatically match similar product names in the
+vendor store catalog even if the spelling differs slightly. Prescription Status
+Locking: Ensuring a prescription can only be fulfilled once or tracking how many
+refills remain, preventing a patient from submitting multiple store orders using
+the exact same prescription slip. Email / In-App Alerts: Triggering a
+notification when a pharmacist updates an order status or when a doctor uploads
+a new prescription. Clash/Double-Booking Prevention: Check if the doctor already
+has an active/pending appointment at that exact date and time. Who Books Whom?
+(Doctor vs. Patient Roles): The Verdict: Both workflows exist. Primary Flow:
+Patients browse the doctor directory and request/book an available slot.
+Secondary Flow: Doctors should also have the power to directly schedule a
+follow-up appointment for a patient right from their consultation note workspace
+(which we will add/refine). Account Security, Authentication & Privacy Password
+Reset via Email: Implement Django's built-in auth views (PasswordResetView,
+PasswordResetConfirmView) tied to our upcoming email backend. Account
+Deletion/Deactivation: A secure profile settings view requiring password
+re-confirmation to permanently wipe or deactivate user accounts with cascading
+cleanups. Currency Standardization & Payments Integration Currency Shift
+(Dollars to Naira): Globally replace all dollar signs ($) with the Nigerian
+Naira symbol (₦) across templates, forms, and database models. Payment Gateway
+Integration: Integrate a payment gateway (e.g., Paystack—the Nigerian standard)
+so patients can pay consultation fees and pharmacy store checkouts securely.
+Production-Ready UI Overhaul & Static/Media Storage 5.1 Modern UI Upgrade:
+Transform the plain white backgrounds and boring Bootstrap buttons into a sleek,
+modern, professional medical dashboard interface (using softer cards, medical
+color accents like soft teal/blues, badges, and clean typography). 5.2
+Production Media Storage: Address local storage vs. production storage. When
+pushed to production (e.g., Render, Heroku, AWS), local file systems wipe on
+restart. We will configure Cloudinary or AWS S3 for persistent cloud
+image/document uploads (prescriptions, signatures, chat attachments). API
+Development & Postman Testing 6.1 Django REST Framework (DRF): Build clean REST
+endpoints for doctors, appointments, prescriptions, and store orders. 6.2
+Postman Testing Suite: Document and test all endpoints to ensure
+mobile-readiness or frontend decoupling capability. 
+
+## Paystack Payment Gateway
+Troubleshooting Checklist The payment code is wired for Paystack, but it will
+not work until the following human setup steps are completed. 
+### 1. Configure
+Paystack keys - [ ] Create or log in to a Paystack account. - [ ] Open the
+Paystack Dashboard and use **Test Mode** first. - [ ] Copy the test public key
+beginning with `pk_test_`. 
+- [ ] Copy the test secret key beginning with `sk_test_`. 
+- [ ] Put both values in the project `.env` file: ```env PAYSTACK_PUBLIC_KEY=pk_test_your-real-test-public-key
+  PAYSTACK_SECRET_KEY=sk_test_your-real-test-secret-key ``` 
+- [ ] Do not put secret keys in templates, JavaScript, Git, screenshots, or public repositories.
+- [ ] Restart the Django development server after changing `.env`. 
+### 2.
+Confirm the email requirement The current payment view sends the customer's
+email to Paystack. The patient must have a valid email saved on their Django
+user account. - [ ] Create a test patient with a real email address. - [ ]
+Confirm the patient profile/user record contains that email. - [ ] Do not use an
+empty email or placeholder email during checkout. 
+### 3. Apply the payment
+database migration The payment flow stores a reference, amount, currency,
+status, and Paystack response in the `Payment` table. 
+- [ ] From the project
+  directory run: ```powershell py manage.py migrate ``` 
+- [ ] Confirm the
+  migration completes without an error. 
+- [ ] If Django reports pending model
+  changes, run `py manage.py makemigrations` and review the generated migration
+  before applying it. 
+- [ ] Do not delete existing migrations or reset the
+  database. ### 4. Verify the amount before testing 
+  - [ ] Give the doctor a
+  consultation fee greater than `0` in the doctor profile. 
+  - [ ] Create a pharmacy order containing at least one catalog medication with a price greater than `0`.
+- [ ] Confirm the displayed amount is in NGN. 
+- [ ] Confirm the amount stored by Django is the amount you intend to charge. 
+- [ ] Remember that Paystack receives the amount in kobo; the code converts NGN to kobo automatically. 
+### 5. Test the appointment payment flow 
+- [ ] Log in as a patient. 
+- [ ] Book an appointment with a doctor whose consultation fee is greater than `0`. 
+- [ ] Open the appointment detail page. 
+- [ ] Click the appointment payment button. 
+- [ ]Confirm Paystack opens its hosted checkout page. 
+- [ ] Complete the transaction with a Paystack test card from the Paystack documentation. 
+- [ ] Confirm Paystack redirects to the configured callback URL. 
+- [ ] Confirm the payment status changes to successful in the database. 
+- [ ] Repeat the payment attempt and confirm the system does not create a duplicate successful payment. 
+### 6. Test the pharmacy order payment flow 
+- [ ] Create a prescription with medications that match active store products. 
+- [ ] Submit a pharmacy fulfillment order. 
+- [ ] Open the patient order detail page. 
+- [ ] Click the order payment button. 
+- [ ] Complete a Paystack test transaction. 
+- [ ] Confirm the payment amount matches the order total. 
+- [ ] Confirm a failed or cancelled payment does not appear as successful. 
+### 7. Diagnose common local failures 
+- [] `Payment is not available`: check the Paystack secret key, patient email, and
+amount greater than zero. 
+- [ ] `Paystack could not be reached`: check internet access, firewall/proxy rules, DNS, and Paystack availability. 
+- [ ] `Payment verification could not be completed`: check the secret key, callback reference,
+internet access, and server logs. 
+- [ ] `no such table` or missing payment table: run `py manage.py migrate`. 
+- [ ] `DisallowedHost`: add the current host to `ALLOWED_HOSTS` in `.env`, then restart Django. 
+- [ ] Paystack page does not open: inspect the browser network tab and confirm the initialize request
+returned an authorization URL. 
+- [ ] Redirect returns to the wrong place: confirm the application is using the expected host and port when building the callback URL. 
+### 8. Test callback access correctly The callback is intentionally server-side verified. Do not mark a payment successful from browser JavaScript alone. 
+- [ ] Test through the full Paystack redirect ratherthan manually editing the callback URL. 
+- [ ] Confirm the callback includes the Paystack `reference` query parameter. 
+- [ ] Confirm the server can make outbound HTTPS requests to `api.paystack.co`. 
+- [ ] Confirm the verified reference, amount, currency, and success status match the stored payment
+### 9. Prepare production Paystack settings 
+- [ ] Complete Paystack business/KYC activation if required for live charges. 
+- [ ] Replace test keys with live `pk_live_` and `sk_live_` keys only after testing is complete. 
+- [ ] Set `DEBUG=False`. 
+- [ ] Set production `ALLOWED_HOSTS`. 
+- [ ] Serve the application over HTTPS. 
+- [ ] Use a stable public domain for Paystack callbacks. 
+- [ ] Configure Paystack webhooks on the deployed server and verify webhook signatures before trusting webhook payloads. 
+- [ ] Add monitoring and alerting for failed payment initialization and verification. 
+### 10. Current payment limitations to resolve later 
+- [ ] Add a patient payment history page. 
+- [ ] Add downloadable receipts/invoices. 
+- [ ] Store a business-facing payment timestamp and gateway transaction ID separately from the raw response where needed. 
+- [ ] Decide whether successful consultation payment should automatically approve an
+      appointment or only record payment. 
+- [ ] Decide whether unpaid appointments should expire automatically. 
+- [ ] Add a production webhook endpoint for payments completed when the user closes the browser before returning to HealthTech. 
+- [ ] Add automated tests that mock Paystack initialization,success, failure, malformed responses, duplicate callbacks, and amount mismatches. 
+
+
+## Commercial Pricing Plans 
+These are planning estimates in Nigerian
+Naira (NGN), not a legal quotation or a guaranteed market price. The final
+amount should depend on the organisation's user volume, hosting requirements,
+support agreement, data-protection obligations, integrations, and whether the
+buyer receives the source code. 
+### A. Hospital or organisation sale Recommended
+offer: sell the implementation as a configured healthcare platform, not as an
+unqualified promise that every enterprise feature is already production-ready.
+#### One-time implementation estimate | Item | Planning estimate | | --- | ---:
+| | Existing platform licence and source-code handover | NGN 2,000,000 -
+4,000,000 | | Branding, logo, colours, and organisation configuration | NGN
+250,000 - 600,000 | | Production deployment, domain, HTTPS, database, and
+backups setup | NGN 300,000 - 750,000 | | Paystack live configuration and
+payment-flow verification | NGN 250,000 - 600,000 | | Email SMTP configuration
+and notification testing | NGN 100,000 - 250,000 | | Staff onboarding and
+administrator training | NGN 150,000 - 400,000 | | Security, permissions, and
+pre-launch QA hardening | NGN 400,000 - 1,000,000 | | Documentation and handover
+| NGN 150,000 - 350,000 | | **Estimated one-time total** | **NGN 3,600,000 -
+7,950,000** | #### Recurring annual estimate | Item | Planning estimate | | ---
+| ---: | | Hosting, monitoring, backups, and maintenance | NGN 600,000 -
+1,800,000 per year | | Support and minor updates | NGN 600,000 - 2,400,000 per
+year | | Domain, transactional email, and storage services | NGN 150,000 -
+600,000 per year | | **Estimated recurring total** | **NGN 1,350,000 - 4,800,000
+per year** | #### Optional enterprise additions - [ ] Multi-branch or
+multi-hospital tenancy: quote after requirements discovery. - [ ] SMS provider
+integration: quote provider fees plus implementation. - [ ] EHR/HL7/FHIR or
+laboratory integration: quote after access to the hospital API specification. -
+[ ] Cloud media storage and encryption: quote based on storage and retention
+volume. - [ ] DRF mobile API, mobile applications, SSO, audit logs, and advanced
+reporting: quote separately. - [ ] 24/7 support or an uptime SLA: quote as a
+separate premium support contract. #### Human steps before selling - [ ] Decide
+whether the buyer receives a licence, hosted subscription, or full source-code
+ownership. - [ ] Define the number of branches, staff, doctors, vendors, and
+expected patient volume. - [ ] Complete a privacy, medical-record retention,
+access-control, and audit-log review. - [ ] Obtain written requirements and
+acceptance criteria from the organisation. - [ ] Complete production security
+testing and an independent penetration test. - [ ] Sign a contract covering
+payment terms, support scope, data ownership, backups, liability, and
+termination. - [ ] Use a staging environment and obtain written acceptance
+before production handover. ### B. Two-month colleague rental for a project
+presentation Recommended arrangement: a time-limited hosted demonstration
+licence. The colleague should receive access to a controlled demo environment,
+not unrestricted ownership of production credentials or sensitive data. ####
+Two-month rental estimate | Item | Planning estimate | | --- | ---: | |
+Two-month demonstration licence | NGN 150,000 - 300,000 | | Demo branding and
+sample-data setup | NGN 50,000 - 120,000 | | Temporary hosting,
+domain/subdomain, HTTPS, and backups | NGN 40,000 - 100,000 | | SMTP and
+notification demonstration setup | NGN 20,000 - 60,000 | | Paystack test-mode
+demonstration setup | NGN 25,000 - 75,000 | | One training and presentation
+rehearsal session | NGN 30,000 - 75,000 | | Technical support during the
+two-month period | NGN 75,000 - 180,000 | | Refundable security deposit for
+credentials/data/asset return | NGN 100,000 - 250,000 | | **Amount payable
+before access, including deposit** | **NGN 490,000 - 1,160,000** | | **Estimated
+rental cost excluding refundable deposit** | **NGN 390,000 - 910,000** | ####
+Rental conditions - [ ] Set an exact start date and return/disable date two
+months later. - [ ] State clearly that the access is for demonstration and
+project presentation only. - [ ] Use fake or anonymised data; never provide real
+patient records. - [ ] Use Paystack test keys only; do not provide live payment
+keys. - [ ] Create a separate demo administrator account with limited
+privileges. - [ ] Do not share the production database, Gmail password, secret
+keys, or server root credentials. - [ ] Define the allowed number of presenters
+and devices. - [ ] Define what support is included and the hourly rate for extra
+work. - [ ] Record all assets supplied: source-code access, domain, hosting,
+media, credentials, and documentation. - [ ] Take a refundable deposit and
+document the conditions for returning it. - [ ] Back up the demo before handover
+and revoke every account/API key when the rental ends. - [ ] Confirm deletion or
+return of the colleague's uploaded files and presentation data. - [ ] Sign a
+short rental/licence agreement covering payment, permitted use, confidentiality,
+support, return date, and misuse. #### Suggested payment schedule - [ ] Collect
+60 percent of the rental fee plus the full refundable deposit before setup. - [
+] Collect the remaining 40 percent before the first presentation or within the
+first month. - [ ] Return the deposit after access is revoked, supplied assets
+are returned, and the demo data is checked. #### Pricing decisions still
+required - [ ] Confirm whether the colleague needs source-code access or only a
+hosted URL. - [ ] Confirm whether she needs custom branding, slides, training,
+or live technical support. - [ ] Confirm whether the presentation is a single
+event or several events. - [ ] Confirm who pays hosting, domain, email, and
+Paystack test-environment costs. - [ ] Replace these planning ranges with a
+signed quotation after the exact scope is agreed.

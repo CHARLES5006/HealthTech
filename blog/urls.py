@@ -12,4 +12,5 @@ urlpatterns = [
     path('post/<int:pk>/update-category/', views.update_post_category, name='update_post_category'),
     path('post/<int:pk>/like/', views.like_post, name='like_post'),
     path('comment/<int:pk>/delete/', views.delete_comment, name='delete_comment'),
+    path('subscribe/', views.subscribe, name='subscribe'),
 ]

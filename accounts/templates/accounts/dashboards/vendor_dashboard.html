@@ -1,148 +1,480 @@
-{% extends 'accounts/common.html' %}
+    {% extends 'accounts/common.html' %}
+    {% load static %}
 
-{% block title %}Vendor Portal - HealthTech{% endblock %}
+    {% block title %}Pharmacy Operations Dashboard - HealthTech{% endblock %}
 
-{% block content %}
-<div class="container py-2">
-    <!-- Dashboard Header -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    {% block content %}
+
+    <link rel="stylesheet" href="{% static 'css/healthtech_dashboards.css' %}">
+
+    <style>
+        :root {
+            --ht-primary: #0e6259;
+            --ht-primary-light: #14796e;
+            --ht-sage: #e2ede9;
+            --ht-bg-warm: #fcfbf9;
+            --ht-border: rgba(14, 98, 89, 0.12);
+    }
+
+    body {
+        background-color: var(--ht-bg-warm);
+        color: #1e293b;
+        overflow-x: hidden;
+    }
+
+    .ambient-container {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .ambient-blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(65px);
+        opacity: 0.28;
+        mix-blend-mode: multiply;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+    }
+
+    .blob-vendor-1 {
+        width: 480px;
+        height: 480px;
+        background: rgba(226, 237, 233, 0.9);
+        top: 10%;
+        right: -100px;
+        animation: vendorBlob1 26s infinite;
+    }
+
+    .blob-vendor-2 {
+        width: 420px;
+        height: 420px;
+        background: rgba(231, 246, 242, 0.8);
+        bottom: -50px;
+        left: -80px;
+        animation: vendorBlob2 30s infinite;
+    }
+
+    @keyframes vendorBlob1 {
+        0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+        border-radius: 50% 50% 60% 40% / 50% 40% 60% 50%;
+        }
+
+        50% {
+        transform: translate(-60px, 40px) scale(1.08) rotate(20deg);
+        border-radius: 60% 40% 40% 60% / 40% 60% 50% 50%;
+        }
+
+        100% {
+        transform: translate(40px, -50px) scale(0.95) rotate(-20deg);
+        border-radius: 40% 60% 50% 50% / 60% 40% 50% 60%;
+        }
+    }
+
+    @keyframes vendorBlob2 {
+        0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+        border-radius: 60% 40% 50% 50% / 50% 50% 40% 60%;
+        }
+
+        50% {
+        transform: translate(50px, -50px) scale(1.1) rotate(-15deg);
+        border-radius: 40% 60% 60% 40% / 50% 60% 50% 50%;
+        }
+
+        100% {
+        transform: translate(-30px, 40px) scale(0.9) rotate(25deg);
+        border-radius: 50% 50% 40% 60% / 60% 40% 50% 50%;
+        }
+    }
+
+    .dashboard-wrapper {
+        position: relative;
+        z-index: 1;
+    }
+
+    .ht-dashboard-card {
+        background: #ffffff;
+        border-radius: 1.25rem;
+        border: 1px solid var(--ht-border);
+        box-shadow: 0 4px 20px rgba(14, 98, 89, 0.04);
+        transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+    }
+
+    .ht-dashboard-card:hover {
+        box-shadow: 0 10px 30px rgba(14, 98, 89, 0.08);
+    }
+
+    .table-hover tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: var(--ht-sage) !important;
+    }
+
+    .btn-health {
+        background-color: var(--ht-primary);
+        color: #ffffff;
+        border: none;
+        transition: all 0.25s ease;
+    }
+
+    .btn-health:hover {
+        background-color: var(--ht-primary-light);
+        color: #ffffff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(14, 98, 89, 0.2);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ambient-blob {
+        animation: none !important;
+        }
+    }
+    </style>
+
+    <div class="ht-dashboard ht-vendor">
+
+    <div class="ambient-container">
+        <div class="ambient-blob blob-vendor-1"></div>
+        <div class="ambient-blob blob-vendor-2"></div>
+    </div>
+
+    <div class="container py-4 dashboard-wrapper">
+
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
-            <h2 class="fw-bold text-dark m-0">Pharmacy & Store Portal</h2>
-            <p class="text-muted m-0">Manage product inventory, upload medication catalog, and process pharmacy orders.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{% url 'store:store_catalog' %}" class="btn btn-outline-health rounded-pill px-3 btn-md">
-                <i class="bi bi-shop me-1"></i> View Live Store
-            </a>
-            <!-- FIXED: Direct routed url for adding new product -->
-            <a href="{% url 'store:add_medication' %}" class="btn btn-health btn-md rounded-pill px-3">
-                <i class="bi bi-plus-lg me-1"></i> Add New Product
-            </a>
-        </div>
-    </div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 mb-2 fw-semibold">
+            <i class="bi bi-shop me-1"></i>
+            Pharmacy & Supply Operations
+            </span>
 
-    <!-- Stat Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Pending Orders</span>
-                <h3 class="fw-bold text-warning m-0">{{ pending_count|default:"0" }}</h3>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Total Inventory Items</span>
-                <h3 class="fw-bold text-health m-0">{{ products.count|default:"0" }}</h3>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Low Stock Alerts (≤ 5)</span>
-                <h3 class="fw-bold text-danger m-0">{{ low_stock_count|default:"0" }}</h3>
-            </div>
-        </div>
-    </div>
+            <h2 class="fw-bold text-dark mb-1">
+            {{ user.username }}'s Pharmacy
+            </h2>
 
-    <!-- Recent Orders Table -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold text-dark mb-0">Recent Customer Orders</h5>
-            <a href="{% url 'store:pharmacist_dashboard' %}" class="text-health text-decoration-none small fw-semibold">
-                View Full Portal <i class="bi bi-arrow-right ms-1"></i>
+            <p class="text-muted mb-0">
+            Efficient inventory tracking, medication catalogs, and customer order management.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a
+            href="{% url 'store:store_catalog' %}"
+            class="btn btn-outline-secondary rounded-pill px-4 shadow-sm"
+            >
+            <i class="bi bi-eye me-1"></i>
+            View Live Store
+            </a>
+
+            <a
+            href="{% url 'store:add_medication' %}"
+            class="btn btn-health rounded-pill px-4 shadow-sm"
+            >
+            <i class="bi bi-plus-circle me-1"></i>
+            Add New Product
             </a>
         </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle m-0">
+        </div>
+
+        <div class="row g-4 mb-4">
+
+        <div class="col-md-4">
+            <div class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted small d-block">
+                Pending Orders
+                </span>
+
+                <h3 class="fw-bold text-dark mb-0">
+                {{ pending_count|default:0 }}
+                </h3>
+            </div>
+
+            <div class="rounded-circle bg-warning-subtle text-warning p-3 fs-3">
+                <i class="bi bi-bag-check"></i>
+            </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted small d-block">
+                Inventory Count
+                </span>
+
+                <h3 class="fw-bold text-dark mb-0">
+                {{ inventory_count|default:0 }}
+                </h3>
+            </div>
+
+            <div class="rounded-circle bg-success-subtle text-success p-3 fs-3">
+                <i class="bi bi-boxes"></i>
+            </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted small d-block">
+                Low-Stock Alerts
+                </span>
+
+                <h3 class="fw-bold text-danger mb-0">
+                {{ low_stock_count|default:0 }}
+                </h3>
+            </div>
+
+            <div class="rounded-circle bg-danger-subtle text-danger p-3 fs-3">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            </div>
+        </div>
+
+        </div>
+
+        <div class="ht-dashboard-card mb-4 overflow-hidden">
+
+        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+            <h5 class="fw-bold text-dark m-0 d-flex align-items-center">
+            <i class="bi bi-cart-check text-primary me-2 fs-4"></i>
+            Recent Customer Orders
+            </h5>
+        </div>
+
+        <div class="card-body px-4 py-3">
+
+            <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
                 <thead class="table-light">
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Customer</th>
-                        <th>Items</th>
-                        <th>Total Amount</th>
-                        <th>Status</th>
-                        <th class="text-end">Fulfill / Action</th>
-                    </tr>
+                <tr>
+                    <th class="py-3">Order ID</th>
+                    <th class="py-3">Customer</th>
+                    <th class="py-3">Items / Total</th>
+                    <th class="py-3">Status</th>
+                    <th class="text-end py-3">Actions</th>
+                </tr>
                 </thead>
+
                 <tbody>
-                    {% for order in orders %}
-                        <tr>
-                            <td class="fw-bold">#{{ order.id|stringformat:"05d" }}</td>
-                            <td>{{ order.patient.get_full_name|default:order.patient.username }}</td>
-                            <td>{{ order.items.count }} item(s)</td>
-                            <td class="fw-bold text-success">${{ order.total_amount }}</td>
-                            <td>
-                                <span class="badge {% if order.status == 'COMPLETED' %}bg-success{% elif order.status == 'PENDING' %}bg-warning text-dark{% elif order.status == 'CANCELLED' %}bg-danger{% else %}bg-info{% endif %} rounded-pill px-3 py-1">
-                                    {{ order.get_status_display }}
-                                </span>
-                            </td>
-                            <td class="text-end">
-                                <a href="{% url 'store:update_order_status' order.id %}" class="btn btn-sm btn-outline-health rounded-pill px-3">
-                                    Manage Order
-                                </a>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">No customer orders submitted yet.</td>
-                        </tr>
-                    {% endfor %}
+
+                {% for order in orders|slice:":10" %}
+
+                <tr>
+
+                    <td class="fw-semibold text-dark">
+                    #{{ order.id }}
+                    </td>
+
+                    <td>
+
+                    {% if order.patient %}
+
+                        {% if order.patient.get_full_name %}
+                        {{ order.patient.get_full_name }}
+                        {% else %}
+                        {{ order.patient.username }}
+                        {% endif %}
+
+                    {% else %}
+
+                        <span class="text-muted">
+                        Unknown customer
+                        </span>
+
+                    {% endif %}
+
+                    </td>
+
+                    <td>
+                    {{ order.items.count }} item(s)
+                    </td>
+
+                    <td>
+
+                    {% if order.status == 'pending' %}
+
+                        <span class="badge bg-warning-subtle text-warning border rounded-pill px-3 py-1">
+                        {{ order.get_status_display }}
+                        </span>
+
+                    {% elif order.status == 'cancelled' %}
+
+                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-3 py-1">
+                        {{ order.get_status_display }}
+                        </span>
+
+                    {% elif order.status == 'completed' %}
+
+                        <span class="badge bg-success-subtle text-success border rounded-pill px-3 py-1">
+                        {{ order.get_status_display }}
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-3 py-1">
+                        {{ order.get_status_display }}
+                        </span>
+
+                    {% endif %}
+
+                    </td>
+
+                    <td class="text-end">
+
+                    <a
+                        href="{% url 'store:update_order_status' order.id %}"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                    >
+                        Manage Order
+                    </a>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">
+                    No recent customer orders found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
                 </tbody>
+
             </table>
+
+            </div>
+
         </div>
+
+        </div>
+
+        <div class="ht-dashboard-card overflow-hidden">
+
+        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+
+            <h5 class="fw-bold text-dark m-0 d-flex align-items-center">
+            <i class="bi bi-capsule text-success me-2 fs-4"></i>
+            Pharmacy Inventory Management
+            </h5>
+
+        </div>
+
+        <div class="card-body px-4 py-3">
+
+            <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+
+                <tr>
+                    <th class="py-3">Medication / Product</th>
+                    <th class="py-3">Dosage / Details</th>
+                    <th class="py-3">Price</th>
+                    <th class="py-3">Stock Quantity</th>
+                    <th class="text-end py-3">Actions</th>
+                </tr>
+
+                </thead>
+
+                <tbody>
+
+                {% for product in products %}
+
+                <tr>
+
+                    <td class="fw-semibold text-dark">
+                    {{ product.name }}
+                    </td>
+
+                    <td class="text-secondary">
+
+                    {% if product.dosage %}
+                        {{ product.dosage }}
+                    {% else %}
+                        Standard
+                    {% endif %}
+
+                    </td>
+
+                    <td>
+                    NGN {{ product.unit_price }}
+                    </td>
+
+                    <td>
+
+                    {% if product.stock_quantity <= 5 %}
+
+                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-3 py-1">
+                        {{ product.stock_quantity }} (Low)
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-success-subtle text-success border rounded-pill px-3 py-1">
+                        {{ product.stock_quantity }}
+                        </span>
+
+                    {% endif %}
+
+                    </td>
+
+                    <td class="text-end">
+
+                    <a
+                        href="{% url 'store:edit_medication' product.id %}"
+                        class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                    >
+                        Edit Medication
+                    </a>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">
+                    No inventory items available. Add products to populate your store.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        </div>
+
     </div>
 
-    <!-- Inventory Management Table -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold text-dark mb-0">Store Inventory Items</h5>
-            <a href="{% url 'store:add_medication' %}" class="btn btn-sm btn-health rounded-pill px-3">
-                <i class="bi bi-plus-lg me-1"></i> Add Item
-            </a>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle m-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Product Name</th>
-                        <th>Dosage</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Status</th>
-                        <th class="text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for product in products %}
-                        <tr>
-                            <td class="fw-bold text-dark">{{ product.name }}</td>
-                            <td>{{ product.dosage }}</td>
-                            <td>${{ product.unit_price }}</td>
-                            <td>
-                                <span class="{% if product.stock_quantity <= 5 %}text-danger fw-bold{% else %}text-success{% endif %}">
-                                    {{ product.stock_quantity }} units
-                                </span>
-                            </td>
-                            <td>
-                                {% if product.is_active %}
-                                    <span class="badge bg-success rounded-pill px-2">Active</span>
-                                {% else %}
-                                    <span class="badge bg-secondary rounded-pill px-2">Inactive</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <a href="{% url 'store:edit_medication' product.id %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                                    Edit
-                                </a>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">No products in inventory yet. Click "Add New Product" to start.</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
     </div>
-</div>
-{% endblock %}
+
+    {% endblock %}
+

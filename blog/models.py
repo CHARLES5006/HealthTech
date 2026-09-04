@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils.text import slugify
+from django.core.validators import validate_email
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -55,3 +56,12 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"Comment by {self.author.username} on '{self.post.title}'"
+
+
+class Subscriber(models.Model):
+    email = models.EmailField(unique=True, validators=[validate_email])
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.email

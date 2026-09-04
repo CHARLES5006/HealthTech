@@ -2,19 +2,21 @@ import os
 import io
 import base64
 import qrcode
+import datetime
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
 from django.contrib import messages
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.db.models import Q, Value
 from django.db.models.functions import Concat
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.decorators import doctor_required, patient_required
+from accounts.notifications import notify_on_commit
 from .models import (
     DoctorProfile, 
     Speciality, 
@@ -23,7 +25,8 @@ from .models import (
     AppointmentStatus, 
     ConsultationNote, 
     Prescription,
-    Referral
+    Referral,
+    PatientVital
 )
 from .forms import (
     AppointmentForm, 
@@ -33,8 +36,22 @@ from .forms import (
     DoctorProfileForm, 
     ConsultationNoteForm, 
     PrescriptionForm, 
-    PrescriptionItemFormSet
+    PrescriptionItemFormSet,
+    PatientVitalForm
 )
+
+
+def _auto_expire_past_appointments():
+    now = timezone.now()
+    today = now.date()
+    current_time = now.time()
+
+    Appointment.objects.filter(
+        status__in=[AppointmentStatus.PENDING, AppointmentStatus.APPROVED]
+    ).filter(
+        Q(appointment_date__lt=today) | 
+        Q(appointment_date=today, appointment_time__lt=current_time)
+    ).update(status=AppointmentStatus.EXPIRED)
 
 
 def _safe_referer_redirect(request, fallback_url_name='consultations:doctor_dashboard'):
@@ -90,18 +107,26 @@ def book_appointment(request, doctor_id):
         if len(uploaded_files) > 5:
             messages.error(request, "You can upload a maximum of 5 complaint images/documents.")
         elif form.is_valid():
-            with transaction.atomic():
-                appointment = form.save(commit=False)
-                appointment.patient = request.user
-                appointment.doctor = doctor_profile  
-                appointment.status = AppointmentStatus.PENDING
-                appointment.save()
+            try:
+                with transaction.atomic():
+                    appointment = form.save(commit=False)
+                    appointment.patient = request.user
+                    appointment.doctor = doctor_profile  
+                    appointment.status = AppointmentStatus.PENDING
+                    appointment.save()
 
-                for file_obj in uploaded_files:
-                    AppointmentAttachment.objects.create(appointment=appointment, file=file_obj)
+                    for file_obj in uploaded_files:
+                        AppointmentAttachment.objects.create(appointment=appointment, file=file_obj)
 
-            messages.success(request, "Your appointment request has been submitted successfully!")
-            return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
+                notify_on_commit(
+                    f"New appointment request #{appointment.id}",
+                    f"{request.user.get_full_name() or request.user.username} requested an appointment on {appointment.appointment_date} at {appointment.appointment_time}.",
+                    [doctor_profile.user.email],
+                )
+                messages.success(request, "Your appointment request has been submitted successfully!")
+                return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
+            except IntegrityError:
+                messages.error(request, "Someone else just booked this exact time slot with the doctor. Please select another time.")
         else:
             messages.error(request, "Please correct the errors in the form below.")
     else:
@@ -113,18 +138,26 @@ def book_appointment(request, doctor_id):
 @login_required
 @doctor_required
 def doctor_book_appointment(request):
-    """Allows doctors to book direct consultations/follow-ups for patients."""
     doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
 
     if request.method == 'POST':
         form = DoctorBookingForm(request.POST)
         if form.is_valid():
-            appointment = form.save(commit=False)
-            appointment.doctor = doctor_profile
-            appointment.status = AppointmentStatus.APPROVED 
-            appointment.save()
-            messages.success(request, "Follow-up appointment scheduled successfully!")
-            return redirect('consultations:doctor_dashboard')
+            try:
+                with transaction.atomic():
+                    appointment = form.save(commit=False)
+                    appointment.doctor = doctor_profile
+                    appointment.status = AppointmentStatus.APPROVED 
+                    appointment.save()
+                notify_on_commit(
+                    f"Appointment #{appointment.id} scheduled",
+                    f"Dr. {doctor_profile.user.get_full_name() or doctor_profile.user.username} scheduled your appointment for {appointment.appointment_date} at {appointment.appointment_time}.",
+                    [appointment.patient.email],
+                )
+                messages.success(request, "Follow-up appointment scheduled successfully!")
+                return redirect('consultations:doctor_dashboard')
+            except IntegrityError:
+                messages.error(request, "This time slot is already booked for an active consultation.")
         else:
             messages.error(request, "Please correct the errors below.")
     else:
@@ -139,6 +172,10 @@ def create_referral(request, patient_id):
     doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
     patient = get_object_or_404(User, id=patient_id)
 
+    if not Appointment.objects.filter(doctor=doctor_profile, patient=patient).exists():
+        messages.error(request, "You can only refer patients you have treated.")
+        return redirect('consultations:doctor_dashboard')
+
     if request.method == 'POST':
         form = ReferralForm(request.POST, current_doctor=doctor_profile)
         if form.is_valid():
@@ -147,8 +184,13 @@ def create_referral(request, patient_id):
             referral.patient = patient
             referral.status = 'PENDING'
             referral.save()
+            notify_on_commit(
+                f"New referral for {patient.get_full_name() or patient.username}",
+                f"Dr. {doctor_profile.user.get_full_name() or doctor_profile.user.username} referred you to Dr. {referral.target_doctor.user.get_full_name() or referral.target_doctor.user.username}.",
+                [referral.target_doctor.user.email, patient.email],
+            )
             messages.success(request, "Patient successfully referred to specialist.")
-            return redirect('consultations:doctor_referrals')
+            return redirect('consultations:doctor_dashboard')
         else:
             messages.error(request, "Please correct the referral form errors.")
     else:
@@ -160,14 +202,12 @@ def create_referral(request, patient_id):
 @login_required
 @doctor_required
 def doctor_referrals(request):
-    """Hub for viewing both incoming specialist handovers and outgoing patient transfers."""
     doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
 
     incoming_referrals = Referral.objects.filter(target_doctor=doctor_profile).select_related(
         'referring_doctor__user', 'referring_doctor__speciality', 'patient'
     ).order_by('-created_at')
 
-    # Automatically mark pending incoming referrals as viewed/acknowledged when opened
     pending_incoming = incoming_referrals.filter(status='PENDING')
     if pending_incoming.exists():
         pending_incoming.update(status='VIEWED')
@@ -186,6 +226,7 @@ def doctor_referrals(request):
 @login_required
 @patient_required
 def patient_appointment_detail(request, appointment_id):
+    _auto_expire_past_appointments()
     appointment = get_object_or_404(
         Appointment.objects.prefetch_related('attachments'), 
         id=appointment_id, 
@@ -193,7 +234,6 @@ def patient_appointment_detail(request, appointment_id):
     )
     upload_form = PostBookingAttachmentForm()
     
-    # Fetch active referrals for this patient to display a notification/notice
     patient_referrals = Referral.objects.filter(patient=request.user).select_related(
         'referring_doctor__user', 'referring_doctor__speciality', 
         'target_doctor__user', 'target_doctor__speciality'
@@ -235,11 +275,20 @@ def reschedule_appointment(request, appointment_id):
     if request.method == 'POST':
         form = AppointmentForm(request.POST, instance=appointment, doctor_profile=appointment.doctor, patient=request.user)
         if form.is_valid():
-            rescheduled = form.save(commit=False)
-            rescheduled.status = AppointmentStatus.PENDING
-            rescheduled.save()
-            messages.success(request, "Appointment rescheduled successfully.")
-            return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
+            try:
+                with transaction.atomic():
+                    rescheduled = form.save(commit=False)
+                    rescheduled.status = AppointmentStatus.PENDING
+                    rescheduled.save()
+                notify_on_commit(
+                    f"Appointment #{appointment.id} rescheduled",
+                    f"The appointment was rescheduled to {appointment.appointment_date} at {appointment.appointment_time} and is awaiting approval.",
+                    [appointment.doctor.user.email],
+                )
+                messages.success(request, "Appointment rescheduled successfully.")
+                return redirect('consultations:patient_appointment_detail', appointment_id=appointment.id)
+            except IntegrityError:
+                messages.error(request, "This target time slot is already taken.")
     else:
         form = AppointmentForm(instance=appointment, doctor_profile=appointment.doctor, patient=request.user)
 
@@ -299,6 +348,11 @@ def update_appointment_status(request, appointment_id, new_status):
             return _safe_referer_redirect(request)
 
     appointment.save()
+    notify_on_commit(
+        f"Appointment #{appointment.id} status updated",
+        f"Appointment #{appointment.id} changed from {current} to {appointment.get_status_display()} for {appointment.appointment_date} at {appointment.appointment_time}.",
+        [appointment.patient.email, appointment.doctor.user.email],
+    )
     messages.success(request, f"Status updated to {appointment.get_status_display()}.")
     return _safe_referer_redirect(request)
 
@@ -317,7 +371,9 @@ def toggle_doctor_availability(request):
 @login_required
 @doctor_required
 def doctor_dashboard(request):
+    _auto_expire_past_appointments()
     doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
+    
     appointments = (
         Appointment.objects.filter(doctor=doctor_profile)
         .select_related('patient')
@@ -330,18 +386,59 @@ def doctor_dashboard(request):
     pending_count = appointments.filter(status=AppointmentStatus.PENDING).count()
     total_patients = appointments.values('patient').distinct().count()
 
+    incoming_referrals = (
+        Referral.objects.filter(target_doctor=doctor_profile)
+        .select_related('referring_doctor__user', 'referring_doctor__speciality', 'patient')
+        .order_by('-created_at')
+    )
+
+    outgoing_referrals = (
+        Referral.objects.filter(referring_doctor=doctor_profile)
+        .select_related('target_doctor__user', 'target_doctor__speciality', 'patient')
+        .order_by('-created_at')
+    )
+
     context = {
         'doctor': doctor_profile,
+        'doctor_profile': doctor_profile,
         'appointments': appointments,
         'today_count': today_count,
         'pending_count': pending_count,
         'total_patients': total_patients,
-        # Fixed query to load all targeted incoming referrals for this doctor with necessary relationships
-        'incoming_referrals': Referral.objects.filter(target_doctor=doctor_profile).select_related(
-            'referring_doctor__user', 'referring_doctor__speciality', 'patient'
-        ).order_by('-created_at')
+        'incoming_referrals': incoming_referrals,
+        'outgoing_referrals': outgoing_referrals,
     }
+    
+    # Ensures Django locates the template under accounts/templates/accounts/dashboards/doctor_dashboard.html
     return render(request, 'accounts/dashboards/doctor_dashboard.html', context)
+
+
+@login_required
+@doctor_required
+def doctor_telehealth_portal(request, appointment_id):
+    doctor_profile = get_object_or_404(DoctorProfile, user=request.user)
+    appointment = get_object_or_404(
+        Appointment.objects.select_related('patient').prefetch_related('attachments'),
+        id=appointment_id,
+        doctor=doctor_profile
+    )
+
+    if appointment.status not in [AppointmentStatus.APPROVED, AppointmentStatus.IN_CONSULTATION]:
+        messages.error(request, "This appointment is not ready for a consultation room.")
+        return redirect('consultations:doctor_dashboard')
+
+    if appointment.status == AppointmentStatus.APPROVED:
+        appointment.status = AppointmentStatus.IN_CONSULTATION
+        appointment.save()
+
+    room_name = f"HealthTech-Consultation-{appointment.id}-{appointment.patient.id}"
+
+    context = {
+        'appointment': appointment,
+        'patient': appointment.patient,
+        'room_name': room_name,
+    }
+    return render(request, 'consultations/doctor_portal.html', context)
 
 
 @login_required
@@ -444,3 +541,33 @@ def my_prescriptions(request):
         .order_by('-created_at')
     )
     return render(request, 'consultations/my_prescriptions.html', {'prescriptions': prescriptions})
+
+
+@login_required
+@doctor_required
+def record_patient_vitals(request, appointment_id):
+    appointment = get_object_or_404(Appointment, id=appointment_id, doctor=request.user.doctor_profile)
+    
+    if request.method == 'POST':
+        form = PatientVitalForm(request.POST)
+        if form.is_valid():
+            vitals = form.save(commit=False)
+            vitals.patient = appointment.patient
+            vitals.recorded_by = request.user.doctor_profile
+            vitals.appointment = appointment
+            vitals.save()
+            messages.success(request, "Patient vitals recorded successfully.")
+            return redirect('consultations:doctor_portal', appointment_id=appointment.id)
+    else:
+        latest_vital = PatientVital.objects.filter(patient=appointment.patient).first()
+        initial_data = {
+            'blood_group': latest_vital.blood_group if latest_vital else '',
+            'age': latest_vital.age if latest_vital else '',
+        }
+        form = PatientVitalForm(initial=initial_data)
+
+    return render(request, 'consultations/record_vitals.html', {
+        'form': form,
+        'appointment': appointment,
+        'patient': appointment.patient
+    })

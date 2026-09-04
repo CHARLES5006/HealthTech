@@ -3,109 +3,274 @@
 {% block title %}Appointment Details #{{ appointment.id }} - HealthTech{% endblock %}
 
 {% block content %}
+
 <div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            
-            <!-- Patient Referral Notice (if any active referrals exist) -->
-            {% if patient_referrals %}
-                <div class="alert border-0 shadow-sm rounded-4 p-4 mb-4 bg-light text-dark border-start border-4 border-health">
-                    <div class="d-flex align-items-center mb-2">
-                        <i class="bi bi-info-circle-fill text-health fs-4 me-2"></i>
-                        <h5 class="fw-bold m-0 text-health">Specialist Referral Notice</h5>
-                    </div>
-                    <p class="mb-2 small text-muted">You have been officially referred by your practitioner to a specialist clinic:</p>
-                    <ul class="mb-0 ps-3 small">
-                        {% for ref in patient_referrals %}
-                            <li class="mb-1">
-                                <strong class="text-dark">{{ ref.target_doctor.speciality.name|default:"Specialist Care" }}</strong> 
-                                (Dr. {{ ref.target_doctor.user.get_full_name|default:ref.target_doctor.user.username }}) 
-                                — referred by Dr. {{ ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username }} on {{ ref.created_at|date:"M d, Y" }}.
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
+
+  <div class="row justify-content-center">
+
+```
+<div class="col-lg-8">
+
+  {# Patient Referral Notice #}
+  {% if patient_referrals %}
+  <div class="alert border-0 shadow-sm rounded-4 p-4 mb-4 bg-light text-dark border-start border-4 border-health">
+
+    <div class="d-flex align-items-center mb-2">
+      <i class="bi bi-info-circle-fill text-health fs-4 me-2"></i>
+      <h5 class="fw-bold m-0 text-health">
+        Specialist Referral Notice
+      </h5>
+    </div>
+
+    <p class="mb-2 small text-muted">
+      You have been officially referred by your practitioner to a specialist
+      clinic:
+    </p>
+
+    <ul class="mb-0 ps-3 small">
+
+      {% for ref in patient_referrals %}
+
+      <li class="mb-1">
+        <strong class="text-dark">
+          {{ ref.target_doctor.speciality.name|default:"Specialist Care" }}
+        </strong>
+
+        (Dr. {{ ref.target_doctor.user.get_full_name|default:ref.target_doctor.user.username }})
+        — referred by Dr.
+        {{ ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username }}
+        on {{ ref.created_at|date:"M d, Y" }}.
+      </li>
+
+      {% endfor %}
+
+    </ul>
+
+  </div>
+  {% endif %}
+
+  {# Appointment Card #}
+  <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+
+    {# Appointment Header #}
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+
+      <div>
+        <h4 class="fw-bold m-0 text-dark">
+          Appointment #{{ appointment.id }}
+        </h4>
+
+        <span class="badge bg-health rounded-pill mt-1">
+          {{ appointment.get_status_display }}
+        </span>
+      </div>
+
+      <div>
+
+        <a
+          href="{% url 'consultations:reschedule_appointment' appointment.id %}"
+          class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+        >
+          <i class="bi bi-calendar2-range me-1"></i>
+          Reschedule
+        </a>
+
+        {% if appointment.doctor.consultation_fee > 0 %}
+
+        <a
+          href="{% url 'payments:start_payment' 'appointment' appointment.id %}"
+          class="btn btn-health btn-sm rounded-pill px-3"
+        >
+          <i class="bi bi-credit-card me-1"></i>
+          Pay NGN {{ appointment.doctor.consultation_fee }}
+        </a>
+
+        {% endif %}
+
+      </div>
+
+    </div>
+
+    {# Doctor and Appointment Details #}
+    <div class="row g-3 mb-4">
+
+      <div class="col-md-6">
+
+        <span class="text-muted small d-block">
+          Doctor & Specialty
+        </span>
+
+        <strong class="fs-6 d-block">
+          Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
+        </strong>
+
+        <span class="small text-health fw-semibold">
+          <i class="bi bi-award me-1"></i>
+          {{ appointment.doctor.speciality.name|default:"General Practice" }}
+        </span>
+
+      </div>
+
+      <div class="col-md-6">
+
+        <span class="text-muted small d-block">
+          Date & Time
+        </span>
+
+        <strong>
+          {{ appointment.appointment_date|date:"N j, Y" }}
+          at
+          {{ appointment.appointment_time|time:"H:i" }}
+        </strong>
+
+      </div>
+
+    </div>
+
+    {# Symptoms and Reason for Visit #}
+    <div class="mb-4">
+
+      <span class="text-muted small d-block mb-1">
+        Symptoms / Reason for Visit
+      </span>
+
+      <div class="p-3 bg-light rounded-3 border text-dark">
+        {{ appointment.symptoms }}
+      </div>
+
+    </div>
+
+    {# Post-Booking Upload Section #}
+    <div class="border-top pt-4">
+
+      <h5 class="fw-bold text-dark mb-1">
+        <i class="bi bi-paperclip text-health me-1"></i>
+        Patient Attachments ({{ appointment.attachments.count }}/5)
+      </h5>
+
+      <p class="text-muted small mb-3">
+        Upload additional complaint photos or lab documents post-booking
+        (Maximum 5 total attachments).
+      </p>
+
+      {# File List #}
+      <div class="row g-3 mb-4">
+
+        {% for item in appointment.attachments.all %}
+
+        <div class="col-sm-6 col-md-4">
+
+          <div class="border rounded-3 p-2 text-center bg-light">
+
+            {% if item.is_image %}
+
+            <a href="{{ item.file.url }}" target="_blank">
+
+              <img
+                src="{{ item.file.url }}"
+                alt="Attachment"
+                class="img-fluid rounded border mb-2"
+                style="height: 100px; width: 100%; object-fit: cover;"
+              />
+
+            </a>
+
+            {% else %}
+
+            <div class="p-3">
+              <i class="bi bi-file-earmark-pdf fs-1 text-danger"></i>
+            </div>
+
             {% endif %}
 
-            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
-                    <div>
-                        <h4 class="fw-bold m-0 text-dark">Appointment #{{ appointment.id }}</h4>
-                        <span class="badge bg-health rounded-pill mt-1">{{ appointment.get_status_display }}</span>
-                    </div>
-                    <div>
-                        <a href="{% url 'consultations:reschedule_appointment' appointment.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                            <i class="bi bi-calendar2-range me-1"></i> Reschedule
-                        </a>
-                    </div>
-                </div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <span class="text-muted small d-block">Doctor & Specialty</span>
-                        <strong class="fs-6 d-block">Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}</strong>
-                        <span class="small text-health fw-semibold"><i class="bi bi-award me-1"></i>{{ appointment.doctor.speciality.name|default:"General Practice" }}</span>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="text-muted small d-block">Date & Time</span>
-                        <strong>{{ appointment.appointment_date|date:"N j, Y" }} at {{ appointment.appointment_time|time:"H:i" }}</strong>
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <span class="text-muted small d-block mb-1">Symptoms / Reason for Visit</span>
-                    <div class="p-3 bg-light rounded-3 border text-dark">{{ appointment.symptoms }}</div>
-                </div>
-
-                <!-- Post-Booking Upload Section -->
-                <div class="border-top pt-4">
-                    <h5 class="fw-bold text-dark mb-1">
-                        <i class="bi bi-paperclip text-health me-1"></i> Patient Attachments ({{ appointment.attachments.count }}/5)
-                    </h5>
-                    <p class="text-muted small mb-3">Upload additional complaint photos or lab documents post-booking (Maximum 5 total attachments).</p>
-
-                    <!-- File List -->
-                    {% if appointment.attachments.all %}
-                        <div class="row g-3 mb-4">
-                            {% for item in appointment.attachments.all %}
-                                <div class="col-sm-6 col-md-4">
-                                    <div class="border rounded-3 p-2 text-center bg-light">
-                                        {% if item.is_image %}
-                                            <a href="{{ item.file.url }}" target="_blank">
-                                                <img src="{{ item.file.url }}" alt="Attachment" class="img-fluid rounded border mb-2" style="height: 100px; width: 100%; object-fit: cover;">
-                                            </a>
-                                        {% else %}
-                                            <div class="p-3"><i class="bi bi-file-earmark-pdf fs-1 text-danger"></i></div>
-                                        {% endif %}
-                                        <div class="small text-truncate text-muted mb-1">{{ item.filename }}</div>
-                                        <a href="{{ item.file.url }}" target="_blank" class="btn btn-sm btn-light border rounded-pill px-2 py-0 small">Open File</a>
-                                    </div>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-
-                    <!-- Upload Form (if remaining slots > 0) -->
-                    {% if remaining_file_slots > 0 %}
-                        <form method="POST" action="{% url 'consultations:upload_appointment_attachment' appointment.id %}" enctype="multipart/form-data" class="bg-light p-3 rounded-3 border">
-                            {% csrf_token %}
-                            <label class="form-label fw-semibold small text-dark mb-2">Upload Additional Complaint Image or Report</label>
-                            <div class="input-group">
-                                {{ upload_form.attachment }}
-                                <button type="submit" class="btn btn-health px-4 fw-semibold text-white">
-                                    <i class="bi bi-upload me-1"></i> Upload
-                                </button>
-                            </div>
-                            <div class="form-text small mt-1">Remaining file upload slots: <strong>{{ remaining_file_slots }}</strong></div>
-                        </form>
-                    {% else %}
-                        <div class="alert alert-info rounded-3 small m-0">
-                            <i class="bi bi-info-circle me-1"></i> You have reached the maximum allowed limit of 5 attachments for this consultation.
-                        </div>
-                    {% endif %}
-                </div>
+            <div class="small text-truncate text-muted mb-1">
+              {{ item.filename }}
             </div>
+
+            <a
+              href="{{ item.file.url }}"
+              target="_blank"
+              class="btn btn-sm btn-light border rounded-pill px-2 py-0 small"
+            >
+              Open File
+            </a>
+
+          </div>
+
         </div>
+
+        {% empty %}
+
+        <div class="col-12">
+          <div class="text-muted small py-2">
+            No attachments have been uploaded for this appointment.
+          </div>
+        </div>
+
+        {% endfor %}
+
+      </div>
+
+      {# Upload Form if Slots Remain #}
+      {% if remaining_file_slots > 0 %}
+
+      <form
+        method="POST"
+        action="{% url 'consultations:upload_appointment_attachment' appointment.id %}"
+        enctype="multipart/form-data"
+        class="bg-light p-3 rounded-3 border"
+      >
+
+        {% csrf_token %}
+
+        <label
+          for="{{ upload_form.attachment.id_for_label }}"
+          class="form-label fw-semibold small text-dark mb-2"
+        >
+          Upload Additional Complaint Image or Report
+        </label>
+
+        <div class="input-group">
+
+          {{ upload_form.attachment }}
+
+          <button
+            type="submit"
+            class="btn btn-health px-4 fw-semibold text-white"
+          >
+            <i class="bi bi-upload me-1"></i>
+            Upload
+          </button>
+
+        </div>
+
+        <div class="form-text small mt-1">
+          Remaining file upload slots:
+          <strong>{{ remaining_file_slots }}</strong>
+        </div>
+
+      </form>
+
+      {% else %}
+
+      {# Maximum Attachment Notice #}
+      <div class="alert alert-info rounded-3 small m-0">
+        <i class="bi bi-info-circle me-1"></i>
+        You have reached the maximum allowed limit of 5 attachments for
+        this consultation.
+      </div>
+
+      {% endif %}
+
     </div>
+
+  </div>
+
 </div>
+```
+
+  </div>
+
+</div>
+
 {% endblock %}

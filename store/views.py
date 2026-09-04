@@ -1,9 +1,12 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q, F
 from accounts.decorators import patient_required
+from accounts.models import Profile, RoleChoices
+from accounts.notifications import notify_on_commit
 from consultations.models import Prescription
 from .models import (
     Category, 
@@ -18,6 +21,8 @@ from .forms import (
     OrderStatusUpdateForm
 )
 
+User = get_user_model()
+
 
 def is_vendor_or_staff(user):
     """
@@ -27,12 +32,12 @@ def is_vendor_or_staff(user):
     if not user.is_authenticated:
         return False
     
-    return (
-        user.is_staff or 
-        user.is_superuser or
-        hasattr(user, 'vendor_profile') or
-        getattr(user, 'user_type', None) in ['vendor', 'pharmacist', 'staff']
-    )
+    role = Profile.objects.filter(user=user).values_list('role', flat=True).first()
+    return user.is_staff or user.is_superuser or role == RoleChoices.VENDOR
+
+
+def _vendor_can_access_order(user, order):
+    return user.is_staff or user.is_superuser or order.items.filter(medication__vendor=user).exists()
 
 
 def store_catalog(request):
@@ -131,6 +136,22 @@ def order_from_prescription(request, prescription_id):
                 order.total_amount = total_amount
                 order.save()
 
+            # Gather vendor emails with fallback to admin/staff if no direct vendor is mapped
+            vendor_emails = list(MedicationItem.objects.filter(
+                order_items__order=order,
+                vendor__isnull=False,
+            ).values_list('vendor__email', flat=True))
+
+            if not vendor_emails:
+                vendor_emails = list(User.objects.filter(
+                    Q(is_staff=True) | Q(is_superuser=True)
+                ).values_list('email', flat=True))
+
+            notify_on_commit(
+                f"New pharmacy order #{order.id:05d}",
+                f"A new pharmacy order #{order.id:05d} has been submitted by {request.user.get_full_name() or request.user.username}.",
+                vendor_emails,
+            )
             messages.success(request, f"Pharmacy fulfillment order #{order.id:05d} submitted successfully! Awaiting pharmacist review and price confirmation.")
             return redirect('store:patient_order_detail', order_id=order.id)
     else:
@@ -157,7 +178,7 @@ def patient_order_detail(request, order_id):
         id=order_id
     )
 
-    if order.patient != request.user and not is_vendor_or_staff(request.user):
+    if order.patient != request.user and not _vendor_can_access_order(request.user, order):
         messages.error(request, "Access denied.")
         return redirect('store:store_catalog')
 
@@ -176,7 +197,8 @@ def pharmacist_dashboard(request):
     orders = StoreOrder.objects.select_related('patient', 'prescription__doctor__user').prefetch_related('items__medication')
     
     # Restrict products to vendor if they are not staff/superuser
-    if hasattr(request.user, 'vendor_profile') and not request.user.is_staff and not request.user.is_superuser:
+    if not request.user.is_staff and not request.user.is_superuser:
+        orders = orders.filter(items__medication__vendor=request.user).distinct()
         products = MedicationItem.objects.filter(vendor=request.user).select_related('category')
     else:
         products = MedicationItem.objects.select_related('category')
@@ -203,9 +225,14 @@ def update_order_status(request, order_id):
 
     order = get_object_or_404(StoreOrder.objects.prefetch_related('items__medication'), id=order_id)
 
+    if not _vendor_can_access_order(request.user, order):
+        messages.error(request, "You do not have permission to manage this order.")
+        return redirect('store:pharmacist_dashboard')
+
     if request.method == 'POST':
         form = OrderStatusUpdateForm(request.POST, instance=order)
         if form.is_valid():
+            previous_status = order.status
             with transaction.atomic():
                 updated_order = form.save()
                 new_status = updated_order.status
@@ -213,9 +240,14 @@ def update_order_status(request, order_id):
                 if new_status in [StoreOrderStatus.PROCESSING, StoreOrderStatus.READY, StoreOrderStatus.COMPLETED]:
                     if not updated_order.stock_deducted:
                         for item in updated_order.items.all():
-                            MedicationItem.objects.filter(id=item.medication.id).update(
-                                stock_quantity=F('stock_quantity') - item.quantity
-                            )
+                            changed = MedicationItem.objects.filter(
+                                id=item.medication.id,
+                                stock_quantity__gte=item.quantity,
+                            ).update(stock_quantity=F('stock_quantity') - item.quantity)
+                            if not changed:
+                                transaction.set_rollback(True)
+                                messages.error(request, f"Insufficient stock for {item.medication.name}.")
+                                return redirect('store:update_order_status', order_id=order.id)
                         updated_order.stock_deducted = True
                         updated_order.save(update_fields=['stock_deducted'])
 
@@ -227,6 +259,22 @@ def update_order_status(request, order_id):
                     updated_order.stock_deducted = False
                     updated_order.save(update_fields=['stock_deducted'])
 
+            if previous_status != updated_order.status:
+                vendor_emails = list(MedicationItem.objects.filter(
+                    order_items__order=updated_order,
+                    vendor__isnull=False,
+                ).values_list('vendor__email', flat=True))
+
+                if not vendor_emails:
+                    vendor_emails = list(User.objects.filter(
+                        Q(is_staff=True) | Q(is_superuser=True)
+                    ).values_list('email', flat=True))
+
+                notify_on_commit(
+                    f"Order #{updated_order.id:05d} status updated",
+                    f"Order #{updated_order.id:05d} is now {updated_order.get_status_display()}.",
+                    [updated_order.patient.email, *vendor_emails],
+                )
             messages.success(request, f"Order #{updated_order.id:05d} status updated to {updated_order.get_status_display()}.")
             return redirect('store:pharmacist_dashboard')
     else:

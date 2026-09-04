@@ -3,34 +3,144 @@
 {% block title %}Log In - HealthTech{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body p-4">
-                <h2 class="text-center fw-bold text-health mb-4">Welcome Back</h2>
-                
-                <form method="POST">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label fw-medium text-secondary">Username</label>
-                        <input type="text" name="username" class="form-control" required>
-                    </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-medium text-secondary">Password</label>
-                        <input type="password" name="password" class="form-control" required>
-                    </div>
+{# Login Page #}
 
-                    <button type="submit" class="btn btn-health w-100 py-2 rounded-3 mt-2 fw-semibold">
-                        Log In
-                    </button>
-                </form>
+<div class="container py-5">
 
-                <div class="text-center mt-3">
-                    <small class="text-muted">Don't have an account? <a href="{% url 'register' %}" class="text-health fw-semibold">Register</a></small>
-                </div>
-            </div>
+  <div class="row justify-content-center">
+
+    <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+
+      <div class="card-hover rounded-4 shadow-sm p-4 p-md-5">
+
+        {# Login Header #}
+
+        <div class="text-center mb-4">
+
+          <div
+            class="bg-health text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+            style="width: 64px; height: 64px;"
+          >
+            <i class="bi bi-person-lock fs-3"></i>
+          </div>
+
+          <h2 class="fw-bold mb-2">
+            Welcome Back
+          </h2>
+
+          <p class="text-muted mb-0">
+            Log in to your HealthTech account.
+          </p>
+
         </div>
+
+
+        {# Login Form #}
+
+        <form method="POST">
+
+          {% csrf_token %}
+
+          {# Username #}
+
+          <div class="mb-3">
+
+            <label
+              for="username"
+              class="form-label fw-medium text-secondary"
+            >
+              Username
+            </label>
+
+            <input
+              type="text"
+              name="username"
+              id="username"
+              class="form-control"
+              autocomplete="username"
+              required
+            />
+
+          </div>
+
+
+          {# Password #}
+
+          <div class="mb-3">
+
+            <label
+              for="password"
+              class="form-label fw-medium text-secondary"
+            >
+              Password
+            </label>
+
+            <input
+              type="password"
+              name="password"
+              id="password"
+              class="form-control"
+              autocomplete="current-password"
+              required
+            />
+
+          </div>
+
+
+          {# Login Button #}
+
+          <button
+            type="submit"
+            class="btn btn-health w-100 py-2 rounded-3 mt-2 fw-semibold"
+          >
+            <i class="bi bi-box-arrow-in-right me-2"></i>
+            Log In
+          </button>
+
+        </form>
+
+
+        {# Password Reset Link #}
+
+        <div class="text-center mt-3">
+
+          <a
+            href="{% url 'password_reset' %}"
+            class="text-health small fw-semibold"
+          >
+            Forgot your password?
+          </a>
+
+        </div>
+
+
+        {# Registration Link #}
+
+        <div class="text-center mt-3">
+
+          <small class="text-muted">
+
+            Don't have an account?
+
+            <a
+              href="{% url 'register' %}"
+              class="text-health fw-semibold"
+            >
+              Register
+            </a>
+
+          </small>
+
+        </div>
+
+      </div>
+
     </div>
+
+  </div>
+
 </div>
+
 {% endblock %}
+

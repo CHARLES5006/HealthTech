@@ -1,143 +1,240 @@
-{% extends 'accounts/common.html' %}
+{% extends 'accounts/common.html' %} 
 
-{% block title %}Medical Blog & Articles - HealthTech{% endblock %}
+{% block title %}Medical Blog & Articles - HealthTech{% endblock %} 
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-    <div>
-        <h2 class="fw-bold mb-1">Health & Wellness Journal</h2>
-        <p class="text-muted m-0">Latest medical insights, doctor tips, and community articles.</p>
-    </div>
-    {% if user.is_authenticated %}
-        <a href="{% url 'blog:post_create' %}" class="btn btn-health btn-md rounded-pill shadow-sm text-nowrap">
-            <i class="bi bi-pencil-square me-1"></i> Write Article
-        </a>
-    {% endif %}
+  <div>
+    <h2 class="fw-bold mb-1">Health & Wellness Journal</h2>
+    <p class="text-muted m-0">
+      Latest medical insights, doctor tips, and community articles.
+    </p>
+  </div>
+  {% if user.is_authenticated %}
+  <a
+    href="{% url 'blog:post_create' %}"
+    class="btn btn-health btn-md rounded-pill shadow-sm text-nowrap"
+  >
+    <i class="bi bi-pencil-square me-1"></i> Write Article
+  </a>
+  {% endif %}
 </div>
+
+<form
+  method="post"
+  action="{% url 'blog:subscribe' %}"
+  class="bg-white rounded-4 p-3 shadow-sm border mb-4 d-flex flex-column flex-md-row gap-2 align-items-md-center"
+>
+  {% csrf_token %}
+  <span class="fw-semibold me-md-2">
+    <i class="bi bi-envelope-heart text-health me-2"></i>Get new health articles by email
+  </span>
+  <input
+    type="email"
+    name="email"
+    value="{{ user.email|default:'' }}"
+    class="form-control"
+    placeholder="your@email.com"
+    required
+  />
+  <button type="submit" class="btn btn-health text-nowrap">Subscribe</button>
+</form>
 
 <!-- Search Panel & Category Filter Bar -->
 <div class="bg-white rounded-4 p-3 p-md-4 shadow-sm border mb-4">
-    <form method="GET" class="row g-2 align-items-center">
-        <div class="col-md-7">
-            <div class="input-group">
-                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                <input type="text" name="q" value="{{ search_query }}" class="form-control bg-light border-start-0" placeholder="Search articles, keywords, topics...">
-            </div>
-        </div>
-        <div class="col-md-3">
-            <select name="category" class="form-select bg-light" onchange="this.form.submit()">
-                <option value="">All Categories</option>
-                {% for cat in categories %}
-                    <option value="{{ cat.slug|default:cat.name }}" {% if selected_category == cat.slug or selected_category == cat.name %}selected{% endif %}>
-                        {{ cat.name }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-health rounded-3">Filter</button>
-        </div>
-    </form>
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-7">
+      <div class="input-group">
+        <span class="input-group-text bg-light border-end-0 text-muted">
+          <i class="bi bi-search"></i>
+        </span>
+        <input
+          type="text"
+          name="q"
+          value="{{ search_query }}"
+          class="form-control bg-light border-start-0"
+          placeholder="Search articles, keywords, topics..."
+        />
+      </div>
+    </div>
+    <div class="col-md-3">
+      <select
+        name="category"
+        class="form-select bg-light"
+        onchange="this.form.submit()"
+      >
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option
+          value="{{ cat.slug|default:cat.name }}"
+          {% if selected_category == cat.slug or selected_category == cat.name %}selected{% endif %}
+        >
+          {{ cat.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-health rounded-3">Filter</button>
+    </div>
+  </form>
 
-    {% if search_query or selected_category %}
-        <div class="mt-3 d-flex align-items-center gap-2 small text-muted">
-            <span>Active Filter:</span>
-            {% if search_query %}
-                <span class="badge bg-light text-dark border">"{{ search_query }}"</span>
-            {% endif %}
-            {% if selected_category %}
-                <span class="badge bg-health text-white">
-                    {% if selected_category_obj %}{{ selected_category_obj.name }}{% else %}{{ selected_category }}{% endif %}
-                </span>
-            {% endif %}
-            <a href="{% url 'blog:post_list' %}" class="text-danger text-decoration-none ms-2">
-                <i class="bi bi-x-circle me-1"></i>Clear Filters
-            </a>
-        </div>
+  {% if search_query or selected_category %}
+  <div class="mt-3 d-flex align-items-center gap-2 small text-muted">
+    <span>Active Filter:</span>
+    {% if search_query %}
+    <span class="badge bg-light text-dark border">"{{ search_query }}"</span>
+    {% endif %} 
+    {% if selected_category %}
+    <span class="badge bg-health text-white">
+      {% if selected_category_obj %}{{ selected_category_obj.name }}{% else %}{{ selected_category }}{% endif %}
+    </span>
     {% endif %}
+    <a
+      href="{% url 'blog:post_list' %}"
+      class="text-danger text-decoration-none ms-2"
+    >
+      <i class="bi bi-x-circle me-1"></i>Clear Filters
+    </a>
+  </div>
+  {% endif %}
 </div>
 
 <div class="row g-4">
-    {% for post in posts %}
-        <div class="col-md-6 col-lg-4">
-            <div class="card card-hover h-100 border-0 shadow-sm overflow-hidden d-flex flex-column">
-                
-                <!-- Clickable Image Header -->
-                <a href="{% url 'blog:post_detail' post.pk %}" class="text-decoration-none position-relative">
-                    {% if post.featured_image %}
-                        <img src="{{ post.featured_image.url }}" class="card-img-top object-fit-cover" alt="{{ post.title }}" style="height: 200px;">
-                    {% elif post.image_url %}
-                        <img src="{{ post.image_url }}" class="card-img-top object-fit-cover" alt="{{ post.title }}" style="height: 200px;">
-                    {% else %}
-                        <div class="bg-light text-muted d-flex align-items-center justify-content-center" style="height: 200px;">
-                            <i class="bi bi-journal-medical display-4 text-health opacity-50"></i>
-                        </div>
-                    {% endif %}
-
-                    {% if post.category %}
-                        <span class="position-absolute top-0 end-0 m-3 badge rounded-pill bg-health shadow-sm">
-                            {{ post.category.name }}
-                        </span>
-                    {% endif %}
-                </a>
-
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="small text-muted mb-2 d-flex align-items-center gap-2">
-                        {% if post.author.profile.avatar %}
-                            <img src="{{ post.author.profile.avatar.url }}" class="rounded-circle object-fit-cover" style="width: 24px; height: 24px;" alt="{{ post.author.username }}">
-                        {% else %}
-                            <div class="bg-health text-white rounded-circle d-flex align-items-center justify-content-center fw-bold x-small" style="width: 24px; height: 24px; font-size: 0.75rem;">
-                                {{ post.author.username|slice:":1"|upper }}
-                            </div>
-                        {% endif %}
-                        <span>{{ post.author.get_full_name|default:post.author.username }}</span>
-                        <span>&bull;</span>
-                        <span>{{ post.created_at|date:"M d, Y" }}</span>
-                    </div>
-
-                    <h5 class="card-title fw-bold text-dark mb-2">
-                        <a href="{% url 'blog:post_detail' post.pk %}" class="text-decoration-none text-dark">
-                            {{ post.title }}
-                        </a>
-                    </h5>
-
-                    <p class="card-text text-secondary small mb-4">
-                        {{ post.content|truncatewords:20 }}
-                    </p>
-
-                    <div class="mt-auto d-flex align-items-center justify-content-between pt-3 border-top">
-                        <span class="small text-muted">
-                            <i class="bi bi-heart-fill text-danger me-1"></i> {{ post.total_likes|default:post.likes.count }}
-                            <i class="bi bi-chat-left-text ms-2 me-1"></i> {{ post.comments.count }}
-                        </span>
-                        <a href="{% url 'blog:post_detail' post.pk %}" class="btn btn-sm btn-outline-health rounded-pill px-3">Read More</a>
-                    </div>
-                </div>
-            </div>
+  {% for post in posts %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card card-hover h-100 border-0 shadow-sm overflow-hidden d-flex flex-column">
+      <!-- Clickable Image Header -->
+      <a
+        href="{% url 'blog:post_detail' post.pk %}"
+        class="text-decoration-none position-relative"
+      >
+        {% if post.featured_image %}
+        <img
+          src="{{ post.featured_image.url }}"
+          class="card-img-top object-fit-cover"
+          alt="{{ post.title }}"
+          style="height: 200px"
+        />
+        {% elif post.image_url %}
+        <img
+          src="{{ post.image_url }}"
+          class="card-img-top object-fit-cover"
+          alt="{{ post.title }}"
+          style="height: 200px"
+        />
+        {% else %}
+        <div
+          class="bg-light text-muted d-flex align-items-center justify-content-center"
+          style="height: 200px"
+        >
+          <i class="bi bi-journal-medical display-4 text-health opacity-50"></i>
         </div>
-    {% empty %}
-        <div class="col-12 text-center py-5">
-            <div class="bg-white rounded-4 p-5 shadow-sm border">
-                <i class="bi bi-journal-x text-muted display-3 d-block mb-3"></i>
-                <h4 class="fw-bold">No Articles Found</h4>
-                <p class="text-muted">Try adjusting your search query or category filters.</p>
-                <a href="{% url 'blog:post_list' %}" class="btn btn-sm btn-health rounded-pill px-4 mt-2">Reset Search</a>
-            </div>
+        {% endif %} 
+        
+        {% if post.category %}
+        <span class="position-absolute top-0 end-0 m-3 badge rounded-pill bg-health shadow-sm">
+          {{ post.category.name }}
+        </span>
+        {% endif %}
+      </a>
+
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="small text-muted mb-2 d-flex align-items-center gap-2">
+          {% if post.author.profile.profile_picture %}
+          <img
+            src="{{ post.author.profile.profile_picture.url }}"
+            class="rounded-circle object-fit-cover"
+            style="width: 24px; height: 24px"
+            alt="{{ post.author.username }}"
+          />
+          {% else %}
+          <div
+            class="bg-health text-white rounded-circle d-flex align-items-center justify-content-center fw-bold x-small"
+            style="width: 24px; height: 24px; font-size: 0.75rem"
+          >
+            {{ post.author.username|slice:":1"|upper }}
+          </div>
+          {% endif %}
+          <span>{{ post.author.get_full_name|default:post.author.username }}</span>
+          <span>&bull;</span>
+          <span>{{ post.created_at|date:"M d, Y" }}</span>
         </div>
-    {% endfor %}
+
+        <h5 class="card-title fw-bold text-dark mb-2">
+          <a
+            href="{% url 'blog:post_detail' post.pk %}"
+            class="text-decoration-none text-dark"
+          >
+            {{ post.title }}
+          </a>
+        </h5>
+
+        <p class="card-text text-secondary small mb-4">
+          {{ post.content|truncatewords:20 }}
+        </p>
+
+        <div class="mt-auto d-flex align-items-center justify-content-between pt-3 border-top">
+          <span class="small text-muted">
+            <i class="bi bi-heart-fill text-danger me-1"></i> {{ post.total_likes|default:post.likes.count }}
+            <i class="bi bi-chat-left-text ms-2 me-1"></i> {{ post.comments.count }}
+          </span>
+          <a
+            href="{% url 'blog:post_detail' post.pk %}"
+            class="btn btn-sm btn-outline-health rounded-pill px-3"
+          >
+            Read More
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center py-5">
+    <div class="bg-white rounded-4 p-5 shadow-sm border">
+      <i class="bi bi-journal-x text-muted display-3 d-block mb-3"></i>
+      <h4 class="fw-bold">No Articles Found</h4>
+      <p class="text-muted">
+        Try adjusting your search query or category filters.
+      </p>
+      <a
+        href="{% url 'blog:post_list' %}"
+        class="btn btn-sm btn-health rounded-pill px-4 mt-2"
+      >
+        Reset Search
+      </a>
+    </div>
+  </div>
+  {% endfor %}
 </div>
 
 {% if is_paginated %}
-    <nav class="mt-5">
-        <ul class="pagination justify-content-center">
-            {% if page_obj.has_previous %}
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">Previous</a></li>
-            {% endif %}
-            <li class="page-item active"><span class="page-link bg-health border-0">{{ page_obj.number }}</span></li>
-            {% if page_obj.has_next %}
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">Next</a></li>
-            {% endif %}
-        </ul>
-    </nav>
-{% endif %}
+<nav class="mt-5">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item">
+      <a
+        class="page-link"
+        href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+      >
+        Previous
+      </a>
+    </li>
+    {% endif %}
+    <li class="page-item active">
+      <span class="page-link bg-health border-0">{{ page_obj.number }}</span>
+    </li>
+    {% if page_obj.has_next %}
+    <li class="page-item">
+      <a
+        class="page-link"
+        href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+      >
+        Next
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %} 
 {% endblock %}

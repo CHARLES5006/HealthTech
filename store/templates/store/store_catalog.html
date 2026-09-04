@@ -4,6 +4,11 @@
 
 {% block content %}
 <div class="container py-4">
+    <section class="ht-page-hero p-4 p-lg-5 mb-4">
+        <span class="badge badge-role mb-3"><i class="bi bi-capsule-pill me-1"></i>HealthTech pharmacy</span>
+        <h1 class="h2 mb-2">Care essentials, clearly organized.</h1>
+        <p class="text-muted mb-0">Browse the available catalog and continue eligible prescriptions through the pharmacy workflow.</p>
+    </section>
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="h4 mb-1 text-dark fw-bold">Pharmacy & Medication Store</h2>
@@ -72,7 +77,7 @@
                         <p class="small text-secondary mb-3">{{ product.dosage }}</p>
 
                         <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                            <span class="fw-bold text-dark h6 mb-0">${{ product.unit_price }}</span>
+                            <span class="fw-bold text-dark h6 mb-0">NGN {{ product.unit_price }}</span>
                             {% if product.in_stock %}
                                 <span class="badge bg-success-subtle text-success border border-success-subtle">In Stock ({{ product.stock_quantity }})</span>
                             {% else %}
@@ -84,7 +89,8 @@
             </div>
         {% empty %}
             <div class="col-12">
-                <div class="text-center py-5 bg-light rounded border">
+                <div class="ht-empty">
+                    <i class="bi bi-capsule"></i>
                     <p class="text-muted mb-0">No medications or products found matching your criteria.</p>
                 </div>
             </div>

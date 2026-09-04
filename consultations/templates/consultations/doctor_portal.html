@@ -1,0 +1,117 @@
+{% extends 'accounts/common.html' %} {% block title %}Telehealth Video Portal -
+Dr. Workspace{% endblock %} {% block content %}
+<div class="container-fluid py-3 px-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="fw-bold m-0">
+        <i class="bi bi-camera-video-fill text-danger me-2"></i>Live
+        Consultation Room
+      </h3>
+      <span class="text-muted"
+        >Patient:
+        <strong
+          >{{ patient.get_full_name|default:patient.username }}</strong
+        ></span
+      >
+    </div>
+    <a
+      href="{% url 'consultations:doctor_dashboard' %}"
+      class="btn btn-outline-secondary rounded-pill"
+    >
+      <i class="bi bi-arrow-left me-1"></i> Return to Queue
+    </a>
+  </div>
+
+  <div class="row g-3">
+    <!-- Video Stream Column -->
+    <div class="col-lg-8">
+      <div
+        class="card border-0 shadow-sm rounded-4 overflow-hidden bg-dark"
+        style="min-height: 520px"
+      >
+        <div id="meet" style="width: 100%; height: 520px"></div>
+      </div>
+    </div>
+
+    <!-- Side Patient Info & Quick Rx Launcher -->
+    <div class="col-lg-4">
+      <div
+        class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 d-flex flex-column justify-content-between"
+      >
+        <div>
+          <h5 class="fw-bold border-bottom pb-2">Patient Snapshot</h5>
+          <p class="mb-1"><strong>Symptoms Reported:</strong></p>
+          <div
+            class="p-3 bg-light rounded-3 mb-3 text-secondary"
+            style="max-height: 150px; overflow-y: auto"
+          >
+            {{ appointment.symptoms|default:"No details provided." }}
+          </div>
+
+          <p class="mb-1"><strong>Attachments / Scans:</strong></p>
+          <ul class="list-group list-group-flush mb-3">
+            {% for att in appointment.attachments.all %}
+            <li
+              class="list-group-item px-0 d-flex justify-content-between align-items-center"
+            >
+              <span class="text-truncate" style="max-width: 200px"
+                >{{ att.file.name }}</span
+              >
+              <a
+                href="{{ att.file.url }}"
+                target="_blank"
+                class="btn btn-sm btn-outline-primary rounded-pill"
+                >View</a
+              >
+            </li>
+            {% empty %}
+            <li class="list-group-item px-0 text-muted small">
+              No file attachments uploaded.
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="pt-3 border-top d-grid gap-2">
+          <a
+            href="{% url 'consultations:record_patient_vitals' appointment.id %}"
+            class="btn btn-outline-health rounded-pill py-2 fw-semibold"
+          >
+            <i class="bi bi-clipboard2-pulse me-2"></i> Record patient vitals
+          </a>
+          <a
+            href="{% url 'consultations:add_prescription' appointment.id %}"
+            class="btn btn-health rounded-pill py-2 fw-semibold"
+          >
+            <i class="bi bi-file-earmark-medical me-2"></i> Complete & Issue
+            Prescription
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Jitsi Embed Script for WebRTC Video Calls -->
+<script src="https://meet.jit.si/external_api.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const domain = "meet.jit.si";
+    const options = {
+      roomName: "{{ room_name }}",
+      width: "100%",
+      height: 520,
+      parentNode: document.querySelector("#meet"),
+      userInfo: {
+        displayName:
+          "Dr. {{ user.get_full_name|default:user.username|escapejs }}",
+      },
+      configOverwrite: {
+        startWithAudioMuted: false,
+        startWithVideoMuted: false,
+      },
+    };
+    const api = new JitsiMeetExternalAPI(domain, options);
+  });
+</script>
+{% endblock %}

@@ -6,7 +6,10 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 
 from accounts.models import Profile, RoleChoices
+from accounts.decorators import admin_required, doctor_required, vendor_required
 from consultations.models import Appointment, DoctorProfile, AppointmentStatus
+from consultations.views import _auto_expire_past_appointments
+from store.models import MedicationItem, StoreOrder, StoreOrderStatus
 from .forms import UserRegisterForm, UserUpdateForm, ProfileUpdateForm
 
 User = get_user_model()
@@ -89,11 +92,32 @@ def edit_profile(request):
 
 
 @login_required
+def delete_account(request):
+    if request.method == 'POST':
+        if request.user.check_password(request.POST.get('password', '')):
+            user = request.user
+            logout(request)
+            user.is_active = False
+            user.save(update_fields=['is_active'])
+            messages.success(request, 'Your account has been deactivated.')
+            return redirect('home')
+        messages.error(request, 'The password was incorrect. Your account was not changed.')
+
+    return render(request, 'accounts/delete_account.html')
+
+
+@login_required
 def dashboard(request):
-    role = getattr(request.user.profile, 'role', None)
+    profile, _ = Profile.objects.get_or_create(
+        user=request.user,
+        defaults={
+            'role': RoleChoices.ADMIN if (request.user.is_staff or request.user.is_superuser) else RoleChoices.PATIENT,
+        },
+    )
+    role = profile.role
     
     if role == RoleChoices.DOCTOR:
-        return redirect('doctor_dashboard')
+        return redirect('consultations:doctor_dashboard')
     elif role == RoleChoices.VENDOR:
         return redirect('vendor_dashboard')
     elif role == RoleChoices.ADMIN or request.user.is_staff:
@@ -104,6 +128,7 @@ def dashboard(request):
 
 @login_required
 def patient_dashboard(request):
+    _auto_expire_past_appointments()
     appointments = Appointment.objects.filter(patient=request.user).order_by('-appointment_date', '-appointment_time')
     upcoming_count = appointments.filter(status__in=[AppointmentStatus.PENDING, AppointmentStatus.APPROVED]).count()
 
@@ -115,31 +140,33 @@ def patient_dashboard(request):
 
 
 @login_required
+@doctor_required
 def doctor_dashboard(request):
-    doctor_profile, _ = DoctorProfile.objects.get_or_create(user=request.user)
-    appointments = Appointment.objects.filter(doctor=doctor_profile).order_by('-appointment_date', '-appointment_time')
-
-    today = timezone.now().date()
-    today_count = appointments.filter(appointment_date=today).count()    
-    pending_count = appointments.filter(status=AppointmentStatus.PENDING).count()
-    total_patients = appointments.values('patient').distinct().count()
-
-    context = {
-        'doctor': doctor_profile,
-        'appointments': appointments,
-        'today_count': today_count,
-        'pending_count': pending_count,
-        'total_patients': total_patients,
-    }
-    return render(request, 'accounts/dashboards/doctor_dashboard.html', context)
+    """Primary redirect ensuring doctors land on the unified consultations workspace."""
+    return redirect('consultations:doctor_dashboard')
 
 
 @login_required
+@vendor_required
 def vendor_dashboard(request):
-    return render(request, 'accounts/dashboards/vendor_dashboard.html')
+    if request.user.is_staff or request.user.is_superuser:
+        products = MedicationItem.objects.all().select_related('category')
+        orders = StoreOrder.objects.all().select_related('patient').prefetch_related('items')
+    else:
+        products = MedicationItem.objects.filter(vendor=request.user).select_related('category')
+        orders = StoreOrder.objects.filter(items__medication__vendor=request.user).distinct().select_related('patient').prefetch_related('items')
+    context = {
+        'products': products,
+        'orders': orders,
+        'pending_count': orders.filter(status=StoreOrderStatus.PENDING).count(),
+        'inventory_count': products.count(),
+        'low_stock_count': products.filter(stock_quantity__lte=5).count(),
+    }
+    return render(request, 'accounts/dashboards/vendor_dashboard.html', context)
 
 
 @login_required
+@admin_required
 def admin_dashboard(request):
     registered_users = User.objects.count()
     verified_doctors = Profile.objects.filter(role=RoleChoices.DOCTOR).count()

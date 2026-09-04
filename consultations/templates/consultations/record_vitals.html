@@ -1,0 +1,125 @@
+{% extends 'accounts/common.html' %} {% block content %}
+<section class="ht-page-hero p-4 mb-4">
+  <span class="badge badge-role mb-2"
+    ><i class="bi bi-clipboard2-pulse me-1"></i>Clinical observations</span
+  >
+  <h1 class="h2 mb-1">Record patient vitals</h1>
+  <p class="text-muted mb-0">
+    Capture measurements for this patient and appointment.
+  </p>
+</section>
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0 rounded-4 ht-surface">
+        <div class="card-body p-4 p-md-5">
+          <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+              <h3 class="fw-bold text-dark mb-1">Record Patient Vitals</h3>
+              <p class="text-muted mb-0">
+                Patient:
+                <span class="fw-semibold text-dark"
+                  >{{ patient.get_full_name|default:patient.username }}</span
+                >
+                (Appointment #{{ appointment.id }})
+              </p>
+            </div>
+            <a
+              href="{% url 'consultations:doctor_portal' appointment.id %}"
+              class="btn btn-outline-secondary btn-sm"
+            >
+              <i class="bi bi-arrow-left me-1"></i> Back to Portal
+            </a>
+          </div>
+
+          <form method="POST" novalidate>
+            {% csrf_token %} {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-medium">Blood Group</label>
+                {{ form.blood_group }} {% if form.blood_group.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.blood_group.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-medium">Age (Years)</label>
+                {{ form.age }} {% if form.age.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.age.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-medium">Weight (kg)</label>
+                {{ form.weight_kg }} {% if form.weight_kg.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.weight_kg.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-medium">Height (cm)</label>
+                {{ form.height_cm }} {% if form.height_cm.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.height_cm.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-medium"
+                  >Blood Pressure (mmHg)</label
+                >
+                {{ form.blood_pressure }} {% if form.blood_pressure.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.blood_pressure.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-medium">Temperature (°C)</label>
+                {{ form.temperature_c }} {% if form.temperature_c.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.temperature_c.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-medium">Heart Rate (BPM)</label>
+                {{ form.heart_rate_bpm }} {% if form.heart_rate_bpm.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.heart_rate_bpm.errors.0 }}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+              <a
+                href="{% url 'consultations:doctor_portal' appointment.id %}"
+                class="btn btn-light px-4"
+                >Cancel</a
+              >
+              <button type="submit" class="btn btn-primary px-4">
+                Save Vitals
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

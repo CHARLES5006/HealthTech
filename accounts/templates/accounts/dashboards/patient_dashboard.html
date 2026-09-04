@@ -1,134 +1,606 @@
 {% extends 'accounts/common.html' %}
+{% load static %}
 
 {% block title %}Patient Dashboard - HealthTech{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <!-- Welcome Header -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-        <div>
-            <h2 class="fw-bold text-dark mb-1">Hey there, {{ user.first_name|default:user.username }}</h2>
-            <p class="text-muted mb-0">Manage your active consultations and review your healthcare history.</p>
-        </div>
-        <div>
-            <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-primary rounded-pill px-4 shadow-sm">
-                <i class="bi bi-calendar-plus me-1"></i> Book Appointment
-            </a>
-        </div>
+
+<link rel="stylesheet" href="{% static 'css/healthtech_dashboards.css' %}" />
+
+<div class="ht-dashboard ht-patient">
+
+  <style>
+    :root {
+      --ht-primary: #0e6259;
+      --ht-primary-light: #14796e;
+      --ht-sage: #e2ede9;
+      --ht-bg-warm: #fcfbf9;
+      --ht-off-white: #f4f7f6;
+      --ht-border: rgba(14, 98, 89, 0.12);
+    }
+
+    body {
+      background-color: var(--ht-bg-warm);
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .ambient-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.3;
+      mix-blend-mode: multiply;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: alternate;
+    }
+
+    .blob-1 {
+      width: 450px;
+      height: 450px;
+      background: rgba(226, 237, 233, 0.9);
+      top: -50px;
+      left: -100px;
+      animation: blobMorph1 30s infinite;
+    }
+
+    .blob-2 {
+      width: 500px;
+      height: 500px;
+      background: rgba(231, 246, 242, 0.8);
+      top: 35%;
+      right: -120px;
+      animation: blobMorph2 35s infinite;
+    }
+
+    @keyframes blobMorph1 {
+      0% {
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+        border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+      }
+
+      50% {
+        transform: translate(60px, 40px) scale(1.1) rotate(30deg);
+        border-radius: 30% 60% 70% 40% / 50% 60% 30% 50%;
+      }
+
+      100% {
+        transform: translate(-30px, 70px) scale(0.95) rotate(60deg);
+        border-radius: 50% 50% 40% 60% / 40% 70% 30% 60%;
+      }
+    }
+
+    @keyframes blobMorph2 {
+      0% {
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+        border-radius: 40% 60% 60% 40% / 70% 30% 50% 50%;
+      }
+
+      50% {
+        transform: translate(-70px, -50px) scale(1.1) rotate(-20deg);
+        border-radius: 60% 40% 40% 60% / 30% 70% 50% 70%;
+      }
+
+      100% {
+        transform: translate(40px, -30px) scale(0.9) rotate(-40deg);
+        border-radius: 50% 50% 60% 40% / 50% 50% 40% 60%;
+      }
+    }
+
+    .dashboard-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    .ht-dashboard-card {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      border: 1px solid var(--ht-border);
+      box-shadow: 0 4px 20px rgba(14, 98, 89, 0.04);
+      transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+    }
+
+    .ht-dashboard-card:hover {
+      box-shadow: 0 10px 30px rgba(14, 98, 89, 0.08);
+    }
+
+    .table-hover tbody tr {
+      transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+    }
+
+    .table-hover tbody tr:hover {
+      background-color: var(--ht-sage) !important;
+    }
+
+    .btn-health {
+      background-color: var(--ht-primary);
+      color: #fff;
+      border: none;
+      transition: all 0.25s ease;
+    }
+
+    .btn-health:hover {
+      background-color: var(--ht-primary-light);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(14, 98, 89, 0.2);
+    }
+
+    .btn-health:active {
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-blob {
+        animation: none !important;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-wrapper {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+
+      .table {
+        min-width: 700px;
+      }
+    }
+  </style>
+
+
+  <!-- =========================================================
+       AMBIENT BACKGROUND
+       ========================================================= -->
+
+  <div class="ambient-container">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+  </div>
+
+
+  <!-- =========================================================
+       DASHBOARD CONTENT
+       ========================================================= -->
+
+  <div class="container py-4 dashboard-wrapper">
+
+
+    <!-- =======================================================
+         WELCOME HEADER
+         ======================================================= -->
+
+    <div
+      class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-4 rounded-4 border shadow-sm"
+    >
+
+      <div>
+
+        <span
+          class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 mb-2 fw-semibold"
+        >
+          <i class="bi bi-heart-pulse me-1"></i>
+          Patient Care Portal
+        </span>
+
+        <h2 class="fw-bold text-dark mb-1">
+          Welcome back,
+          {{ user.first_name|default:user.username }}
+        </h2>
+
+        <p class="text-muted mb-0">
+          Your health sanctuary. Manage consultations and review medical
+          visits securely.
+        </p>
+
+      </div>
+
+
+      <div>
+
+        <a
+          href="{% url 'consultations:doctor_directory' %}"
+          class="btn btn-health rounded-pill px-4 shadow-sm py-2"
+        >
+          <i class="bi bi-calendar-plus me-2"></i>
+          Book Appointment
+        </a>
+
+      </div>
+
     </div>
 
-    <!-- Active Consultations Table -->
-    <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
-        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-            <h5 class="fw-bold text-dark m-0">
-                <i class="bi bi-calendar-event text-primary me-2"></i>Active Consultations
-            </h5>
+
+    <!-- =======================================================
+         ACTIVE CONSULTATIONS
+         ======================================================= -->
+
+    <div class="ht-dashboard-card mb-4 overflow-hidden">
+
+      <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+
+        <h5 class="fw-bold text-dark m-0 d-flex align-items-center">
+
+          <i class="bi bi-calendar-event text-primary me-2 fs-4"></i>
+
+          Active Consultations
+
+        </h5>
+
+      </div>
+
+
+      <div class="card-body px-4 py-3">
+
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-light">
+
+              <tr>
+
+                <th scope="col" class="py-3">
+                  Doctor
+                </th>
+
+                <th scope="col" class="py-3">
+                  Date &amp; Time
+                </th>
+
+                <th scope="col" class="py-3">
+                  Symptoms
+                </th>
+
+                <th scope="col" class="py-3">
+                  Status
+                </th>
+
+                <th scope="col" class="text-end py-3">
+                  Actions
+                </th>
+
+              </tr>
+
+            </thead>
+
+
+            <tbody>
+
+              {% if appointments %}
+
+                {% for appt in appointments %}
+
+                  {% if appt.status == 'PENDING' or appt.status == 'APPROVED' %}
+
+                    <tr>
+
+                      <!-- Doctor -->
+
+                      <td class="fw-semibold text-dark">
+
+                        <div class="d-flex align-items-center">
+
+                          <div
+                            class="rounded-circle bg-success-subtle text-success p-2 me-2 d-flex align-items-center justify-content-center"
+                            style="width: 36px; height: 36px;"
+                          >
+                            <i class="bi bi-person-badge"></i>
+                          </div>
+
+                          <div>
+
+                            Dr.
+                            {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}
+
+                          </div>
+
+                        </div>
+
+                      </td>
+
+
+                      <!-- Date & Time -->
+
+                      <td>
+
+                        <div>
+
+                          <i class="bi bi-calendar me-1 text-muted"></i>
+
+                          {{ appt.appointment_date|date:"M d, Y" }}
+
+                        </div>
+
+                        <div class="small text-muted">
+
+                          <i class="bi bi-clock me-1"></i>
+
+                          {{ appt.appointment_time|time:"g:i A" }}
+
+                        </div>
+
+                      </td>
+
+
+                      <!-- Symptoms -->
+
+                      <td>
+
+                        <span
+                          class="text-truncate d-inline-block text-secondary"
+                          style="max-width: 200px;"
+                          title="{{ appt.symptoms|default:'No details provided' }}"
+                        >
+
+                          {{ appt.symptoms|default:"No details provided" }}
+
+                        </span>
+
+                      </td>
+
+
+                      <!-- Status -->
+
+                      <td>
+
+                        {% if appt.status == 'APPROVED' %}
+
+                          <span
+                            class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2"
+                          >
+                            Confirmed
+                          </span>
+
+                        {% else %}
+
+                          <span
+                            class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-2"
+                          >
+                            Pending Review
+                          </span>
+
+                        {% endif %}
+
+                      </td>
+
+
+                      <!-- Actions -->
+
+                      <td class="text-end">
+
+                        <a
+                          href="{% url 'consultations:reschedule_appointment' appt.id %}"
+                          class="btn btn-sm btn-outline-secondary rounded-pill px-3 me-1"
+                        >
+                          Reschedule
+                        </a>
+
+
+                        <form
+                          action="{% url 'consultations:update_appointment_status' appt.id 'CANCELLED' %}"
+                          method="post"
+                          class="d-inline"
+                          onsubmit="return confirm('Are you sure you want to cancel this appointment?');"
+                        >
+
+                          {% csrf_token %}
+
+                          <button
+                            type="submit"
+                            class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                          >
+                            Cancel
+                          </button>
+
+                        </form>
+
+                      </td>
+
+                    </tr>
+
+                  {% endif %}
+
+                {% endfor %}
+
+              {% else %}
+
+                <tr>
+
+                  <td
+                    colspan="5"
+                    class="text-center py-5 text-muted"
+                  >
+
+                    <i
+                      class="bi bi-calendar-x fs-2 d-block mb-2 text-secondary opacity-50"
+                    ></i>
+
+                    No active consultations scheduled.
+
+                  </td>
+
+                </tr>
+
+              {% endif %}
+
+            </tbody>
+
+          </table>
+
         </div>
-        <div class="card-body px-4">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col">Doctor</th>
-                            <th scope="col">Date & Time</th>
-                            <th scope="col">Symptoms</th>
-                            <th scope="col">Status</th>
-                            <th scope="col" class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for appt in appointments %}
-                            {% if appt.status == 'PENDING' or appt.status == 'APPROVED' %}
-                                <tr>
-                                    <td class="fw-semibold text-dark">
-                                        Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}
-                                    </td>
-                                    <td>
-                                        <div><i class="bi bi-calendar me-1 text-muted"></i>{{ appt.appointment_date|date:"M d, Y" }}</div>
-                                        <div class="small text-muted"><i class="bi bi-clock me-1"></i>{{ appt.appointment_time|time:"g:i A" }}</div>
-                                    </td>
-                                    <td>
-                                        <span class="text-truncate d-inline-block" style="max-width: 200px;" title="{{ appt.symptoms }}">
-                                            {{ appt.symptoms|default:"No details provided" }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {% if appt.status == 'APPROVED' %}
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">Confirmed</span>
-                                        {% else %}
-                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-2">Pending</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end">
-                                        <a href="{% url 'consultations:reschedule_appointment' appt.id %}" class="btn btn-sm btn-outline-secondary rounded-pill me-1">
-                                            Reschedule
-                                        </a>
-                                        <form action="{% url 'consultations:update_appointment_status' appt.id 'CANCELLED' %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to cancel this appointment?');">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Cancel</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            {% endif %}
-                        {% empty %}
-                            <tr>
-                                <td colspan="5" class="text-center py-4 text-muted">
-                                    <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
-                                    No active consultations scheduled.
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+
+      </div>
+
     </div>
 
-    <!-- Appointment History -->
-    <div class="card border-0 shadow-sm rounded-4 bg-white">
-        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-            <h5 class="fw-bold text-dark m-0">
-                <i class="bi bi-clock-history me-2 text-secondary"></i>Past & Cancelled History
-            </h5>
+
+    <!-- =======================================================
+         APPOINTMENT HISTORY
+         ======================================================= -->
+
+    <div class="ht-dashboard-card overflow-hidden">
+
+      <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+
+        <h5 class="fw-bold text-dark m-0 d-flex align-items-center">
+
+          <i class="bi bi-clock-history me-2 text-secondary fs-4"></i>
+
+          Past &amp; Cancelled History
+
+        </h5>
+
+      </div>
+
+
+      <div class="card-body px-4 py-3">
+
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-light">
+
+              <tr>
+
+                <th scope="col" class="py-3">
+                  Doctor
+                </th>
+
+                <th scope="col" class="py-3">
+                  Date &amp; Time
+                </th>
+
+                <th scope="col" class="py-3">
+                  Status
+                </th>
+
+              </tr>
+
+            </thead>
+
+
+            <tbody>
+
+              {% if appointments %}
+
+                {% for appt in appointments %}
+
+                  {% if appt.status == 'COMPLETED' or appt.status == 'CANCELLED' or appt.status == 'REJECTED' or appt.status == 'EXPIRED' %}
+
+                    <tr>
+
+                      <!-- Doctor -->
+
+                      <td class="fw-semibold text-dark">
+
+                        Dr.
+                        {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}
+
+                      </td>
+
+
+                      <!-- Date & Time -->
+
+                      <td>
+
+                        {{ appt.appointment_date|date:"M d, Y" }}
+
+                        at
+
+                        {{ appt.appointment_time|time:"g:i A" }}
+
+                      </td>
+
+
+                      <!-- Status -->
+
+                      <td>
+
+                        {% if appt.status == 'CANCELLED' %}
+
+                          <span
+                            class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1"
+                          >
+                            Cancelled
+                          </span>
+
+                        {% elif appt.status == 'COMPLETED' %}
+
+                          <span
+                            class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1"
+                          >
+                            Completed
+                          </span>
+
+                        {% else %}
+
+                          <span
+                            class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-1"
+                          >
+                            {{ appt.status|title }}
+                          </span>
+
+                        {% endif %}
+
+                      </td>
+
+                    </tr>
+
+                  {% endif %}
+
+                {% endfor %}
+
+              {% else %}
+
+                <tr>
+
+                  <td
+                    colspan="3"
+                    class="text-center py-5 text-muted"
+                  >
+
+                    <i
+                      class="bi bi-journal-medical fs-2 d-block mb-2 text-secondary opacity-50"
+                    ></i>
+
+                    No past consultation records found.
+
+                  </td>
+
+                </tr>
+
+              {% endif %}
+
+            </tbody>
+
+          </table>
+
         </div>
-        <div class="card-body px-4">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col">Doctor</th>
-                            <th scope="col">Date & Time</th>
-                            <th scope="col">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for appt in appointments %}
-                            {% if appt.status in 'COMPLETED CANCELLED REJECTED' %}
-                                <tr>
-                                    <td class="fw-semibold text-dark">
-                                        Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}
-                                    </td>
-                                    <td>{{ appt.appointment_date|date:"M d, Y" }} at {{ appt.appointment_time|time:"g:i A" }}</td>
-                                    <td>
-                                        {% if appt.status == 'CANCELLED' %}
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1">Cancelled</span>
-                                        {% elif appt.status == 'COMPLETED' %}
-                                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1">Completed</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-1">{{ appt.status|title }}</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endif %}
-                        {% empty %}
-                            <tr>
-                                <td colspan="3" class="text-center py-4 text-muted">No past consultation records.</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+
+      </div>
+
     </div>
+
+  </div>
+
 </div>
+
 {% endblock %}

@@ -1,263 +1,1047 @@
 {% extends 'accounts/common.html' %}
+{% load static %}
 
-{% block title %}Doctor Dashboard - HealthTech{% endblock %}
+{% block title %}Doctor Workspace - HealthTech{% endblock %}
 
 {% block content %}
+
+<link rel="stylesheet" href="{% static 'css/healthtech_dashboards.css' %}">
+
+<div class="ht-dashboard ht-doctor">
+
+```
 <div class="container py-2">
-    <!-- Header -->
+
+    {# Header Workspace Bar #}
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+
         <div>
-            <h2 class="fw-bold m-0">Dr. {{ user.get_full_name|default:user.username }}'s Workspace</h2>
-            <p class="text-muted m-0">Manage patient consultations, appointments, and prescriptions.</p>
+            <h2 class="fw-bold m-0">
+                Dr. {{ user.get_full_name|default:user.username }}'s Workspace Dashboard
+            </h2>
+
+            <p class="text-muted m-0">
+                Manage clinical queues, live patient consultations, and specialist referrals.
+            </p>
         </div>
-        
+
         <div class="d-flex align-items-center gap-2 flex-wrap">
+
             {% if user.doctor_profile.is_available %}
+
                 <span class="badge bg-success fs-6 px-3 py-2 rounded-pill d-inline-flex align-items-center">
-                    <i class="bi bi-circle-fill me-2 small"></i> Online & Accepting Patients
+                    <i class="bi bi-circle-fill me-2 small"></i>
+                    Online & Accepting Patients
                 </span>
-                <form action="{% url 'consultations:toggle_doctor_availability' %}" method="post" class="d-inline">
+
+                <form
+                    action="{% url 'consultations:toggle_doctor_availability' %}"
+                    method="post"
+                    class="d-inline"
+                >
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-2 fw-semibold">
-                        <i class="bi bi-power me-1"></i> Go Offline
+
+                    <button
+                        type="submit"
+                        class="btn btn-sm btn-outline-danger rounded-pill px-3 py-2 fw-semibold"
+                    >
+                        <i class="bi bi-power me-1"></i>
+                        Go Offline
                     </button>
                 </form>
+
             {% else %}
+
                 <span class="badge bg-secondary fs-6 px-3 py-2 rounded-pill d-inline-flex align-items-center">
-                    <i class="bi bi-pause-circle-fill me-2 small"></i> Offline / Unavailable
+                    <i class="bi bi-pause-circle-fill me-2 small"></i>
+                    Offline / Unavailable
                 </span>
-                <form action="{% url 'consultations:toggle_doctor_availability' %}" method="post" class="d-inline">
+
+                <form
+                    action="{% url 'consultations:toggle_doctor_availability' %}"
+                    method="post"
+                    class="d-inline"
+                >
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 py-2 fw-semibold">
-                        <i class="bi bi-power me-1"></i> Go Online
+
+                    <button
+                        type="submit"
+                        class="btn btn-sm btn-success rounded-pill px-3 py-2 fw-semibold"
+                    >
+                        <i class="bi bi-power me-1"></i>
+                        Go Online
                     </button>
                 </form>
+
             {% endif %}
 
-            <a href="{% url 'consultations:edit_doctor_profile' %}" class="btn btn-outline-health rounded-pill px-3 py-2">
-                <i class="bi bi-gear-fill me-1"></i> Update Medical Profile
+            <a
+                href="{% url 'consultations:doctor_book_appointment' %}"
+                class="btn btn-health rounded-pill px-3 py-2 fw-semibold"
+            >
+                <i class="bi bi-calendar-plus me-1"></i>
+                Schedule Direct Follow-up
             </a>
+
+            <a
+                href="{% url 'consultations:edit_doctor_profile' %}"
+                class="btn btn-outline-health rounded-pill px-3 py-2"
+            >
+                <i class="bi bi-gear-fill me-1"></i>
+                Edit Profile
+            </a>
+
         </div>
     </div>
 
-    <!-- Stat Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
-                <span class="text-muted small fw-medium">Today's Appointments</span>
-                <h3 class="fw-bold text-health m-0 mt-1">{{ today_count|default:0 }}</h3>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
-                <span class="text-muted small fw-medium">Pending Requests</span>
-                <h3 class="fw-bold text-warning m-0 mt-1">{{ pending_count|default:0 }}</h3>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
-                <span class="text-muted small fw-medium">Total Patients</span>
-                <h3 class="fw-bold text-primary m-0 mt-1">{{ total_patients|default:0 }}</h3>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
-                <span class="text-muted small fw-medium">Articles Published</span>
-                <h3 class="fw-bold text-dark m-0 mt-1">{{ articles_count|default:0 }}</h3>
-            </div>
-        </div>
-    </div>
 
-    <!-- Incoming Referrals Hub Section -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <h5 class="fw-bold m-0"><i class="bi bi-arrow-left-right text-primary me-2"></i>Incoming Specialist Referrals</h5>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">
-                {{ incoming_referrals.count|default:0 }} Pending Handover(s)
+    {# Clinical Image Pair #}
+    <div
+        class="ht-image-pair"
+        aria-label="Clinical care environment"
+    >
+
+        <div class="ht-image-card">
+
+            <img
+                src="{% static 'img/healthcare-clinical.svg' %}"
+                alt="Healthcare environment"
+            >
+
+            <span>
+                <i class="bi bi-heart-pulse me-2"></i>
+                Clinical care
             </span>
+
         </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle m-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Patient</th>
-                        <th>Referring Doctor</th>
-                        <th style="min-width: 300px;">Clinical Summary Notes</th>
-                        <th>Date Received</th>
-                        <th class="text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for ref in incoming_referrals %}
-                        <tr>
-                            <td class="fw-semibold">
-                                {{ ref.patient.get_full_name|default:ref.patient.username }}
-                            </td>
-                            <td>
-                                Dr. {{ ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username }}
-                                <div class="small text-muted">{{ ref.referring_doctor.speciality.name|default:"General Practitioner" }}</div>
-                            </td>
-                            <td>
-                                <div class="text-wrap text-truncate" style="max-width: 350px;">
-                                    {{ ref.clinical_summary|default:"No clinical summary notes provided." }}
-                                </div>
-                            </td>
-                            <td>
-                                <div class="small text-muted"><i class="bi bi-calendar me-1"></i>{{ ref.created_at|date:"M d, Y" }}</div>
-                            </td>
-                            <td class="text-end">
-                                <a href="{% url 'consultations:doctor_book_appointment' %}" class="btn btn-sm btn-primary rounded-pill px-3">
-                                    <i class="bi bi-calendar-plus me-1"></i> Schedule Consult
-                                </a>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">
-                                <i class="bi bi-inbox fs-3 d-block mb-1 text-secondary opacity-50"></i>
-                                No incoming referrals assigned at the moment.
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+
+        <div class="ht-image-card">
+
+            <img
+                src="{% static 'img/healthcare-wellness.svg' %}"
+                alt="Patient wellness care"
+            >
+
+            <span>
+                <i class="bi bi-shield-check me-2"></i>
+                Patient wellness
+            </span>
+
         </div>
+
     </div>
 
-    <!-- Appointment Queue Table -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <h5 class="fw-bold mb-3">Upcoming Patient Consultations</h5>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle m-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Patient</th>
-                        <th>Scheduled Time</th>
-                        <th style="min-width: 250px;">Symptoms / Reason</th>
-                        <th>Status</th>
-                        <th class="text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for appt in appointments %}
-                        <tr>
-                            <td class="fw-semibold">
-                                {{ appt.patient.get_full_name|default:appt.patient.username }}
-                            </td>
-                            <td>
-                                <div><i class="bi bi-calendar me-1 text-muted"></i>{{ appt.appointment_date }}</div>
-                                <div class="small text-muted"><i class="bi bi-clock me-1"></i>{{ appt.appointment_time }}</div>
-                            </td>
-                            <td>
-                                <div class="text-wrap text-truncate" style="max-width: 300px;">
-                                    {{ appt.symptoms|default:"No details provided" }}
-                                </div>
-                            </td>
-                            <td>
-                                {% if appt.status == 'APPROVED' %}
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">Confirmed</span>
-                                {% elif appt.status == 'PENDING' %}
-                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-1">Pending</span>
-                                {% elif appt.status == 'COMPLETED' %}
-                                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1">Attended</span>
-                                {% else %}
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1">{{ appt.get_status_display }}</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
-                                    {% if appt.status == 'APPROVED' or appt.status == 'COMPLETED' %}
-                                        <a href="{% url 'consultations:add_prescription' appt.id %}" class="btn btn-sm btn-health rounded-pill px-3">
-                                            <i class="bi bi-file-earmark-medical me-1"></i> Issue Prescription
-                                        </a>
-                                        <a href="{% url 'consultations:create_referral' appt.patient.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                            <i class="bi bi-share me-1"></i> Refer
-                                        </a>
-                                    {% endif %}
-                                    <button type="button" class="btn btn-sm btn-outline-health rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#apptModal{{ appt.id }}">
-                                        <i class="bi bi-eye me-1"></i> Details
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-5">
-                                <i class="bi bi-calendar-x fs-2 d-block mb-2 text-secondary opacity-50"></i>
-                                No upcoming appointments scheduled.
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+
+    {# Stat Cards Summary #}
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-md-3">
+
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
+
+                <span class="text-muted small fw-medium">
+                    Today's Consultations
+                </span>
+
+                <h3 class="fw-bold text-health m-0 mt-1">
+                    {{ today_count|default:0 }}
+                </h3>
+
+            </div>
+
         </div>
+
+
+        <div class="col-6 col-md-3">
+
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
+
+                <span class="text-muted small fw-medium">
+                    Pending Requests
+                </span>
+
+                <h3 class="fw-bold text-warning m-0 mt-1">
+                    {{ pending_count|default:0 }}
+                </h3>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-6 col-md-3">
+
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
+
+                <span class="text-muted small fw-medium">
+                    Total Unique Patients
+                </span>
+
+                <h3 class="fw-bold text-primary m-0 mt-1">
+                    {{ total_patients|default:0 }}
+                </h3>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-6 col-md-3">
+
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white card-hover h-100">
+
+                <span class="text-muted small fw-medium">
+                    Incoming Referrals
+                </span>
+
+                <h3 class="fw-bold text-info m-0 mt-1">
+                    {{ incoming_referrals.count|default:0 }}
+                </h3>
+
+            </div>
+
+        </div>
+
     </div>
+
+
+    {# Main Navigation Tabs #}
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+
+        <ul
+            class="nav nav-pills mb-3 border-bottom pb-3 gap-2"
+            id="portalTabs"
+            role="tablist"
+        >
+
+            {# Appointments Tab #}
+            <li class="nav-item" role="presentation">
+
+                <button
+                    class="nav-link active rounded-pill px-4 fw-semibold"
+                    id="appointments-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#appointments"
+                    type="button"
+                    role="tab"
+                    aria-controls="appointments"
+                    aria-selected="true"
+                >
+                    <i class="bi bi-calendar-check me-2"></i>
+                    Consultation Queue ({{ appointments.count }})
+                </button>
+
+            </li>
+
+
+            {# Incoming Referrals Tab #}
+            <li class="nav-item" role="presentation">
+
+                <button
+                    class="nav-link rounded-pill px-4 fw-semibold"
+                    id="incoming-referrals-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#incoming-referrals"
+                    type="button"
+                    role="tab"
+                    aria-controls="incoming-referrals"
+                    aria-selected="false"
+                >
+                    <i class="bi bi-arrow-down-left-square me-2"></i>
+                    Incoming Referrals
+
+                    {% if incoming_referrals.count %}
+
+                        <span class="badge bg-primary ms-1">
+                            {{ incoming_referrals.count }}
+                        </span>
+
+                    {% endif %}
+
+                </button>
+
+            </li>
+
+
+            {# Outgoing Referrals Tab #}
+            <li class="nav-item" role="presentation">
+
+                <button
+                    class="nav-link rounded-pill px-4 fw-semibold"
+                    id="outgoing-referrals-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#outgoing-referrals"
+                    type="button"
+                    role="tab"
+                    aria-controls="outgoing-referrals"
+                    aria-selected="false"
+                >
+                    <i class="bi bi-arrow-up-right-square me-2"></i>
+                    Outgoing Referrals ({{ outgoing_referrals.count }})
+                </button>
+
+            </li>
+
+        </ul>
+
+
+        {# Tab Content #}
+        <div class="tab-content" id="portalTabsContent">
+
+            {# Appointments Queue #}
+            <div
+                class="tab-pane fade show active"
+                id="appointments"
+                role="tabpanel"
+                aria-labelledby="appointments-tab"
+            >
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle m-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Patient</th>
+                                <th>Scheduled Date & Time</th>
+                                <th style="min-width: 200px;">
+                                    Reason / Symptoms
+                                </th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for appt in appointments %}
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        {{ appt.patient.get_full_name|default:appt.patient.username }}
+                                    </td>
+
+
+                                    <td>
+
+                                        <div>
+                                            <i class="bi bi-calendar me-1 text-muted"></i>
+                                            {{ appt.appointment_date }}
+                                        </div>
+
+                                        <div class="small text-muted">
+                                            <i class="bi bi-clock me-1"></i>
+                                            {{ appt.appointment_time }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <div
+                                            class="text-wrap text-truncate"
+                                            style="max-width: 250px;"
+                                            title="{{ appt.symptoms|default:'No details provided' }}"
+                                        >
+                                            {{ appt.symptoms|default:"No details provided" }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        {% if appt.status == 'APPROVED' %}
+
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">
+                                                Confirmed
+                                            </span>
+
+                                        {% elif appt.status == 'PENDING' %}
+
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-1">
+                                                Pending
+                                            </span>
+
+                                        {% elif appt.status == 'COMPLETED' %}
+
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1">
+                                                Attended
+                                            </span>
+
+                                        {% elif appt.status == 'EXPIRED' %}
+
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-1">
+                                                Expired
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1">
+                                                {{ appt.get_status_display }}
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <td class="text-end">
+
+                                        <div class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
+
+                                            {% if appt.status == 'APPROVED' %}
+
+                                                <a
+                                                    href="{% url 'consultations:doctor_portal' appt.id %}"
+                                                    class="btn btn-sm btn-danger rounded-pill px-3"
+                                                >
+                                                    <i class="bi bi-camera-video me-1"></i>
+                                                    Launch Room
+                                                </a>
+
+                                            {% endif %}
+
+
+                                            {% if appt.status == 'APPROVED' or appt.status == 'COMPLETED' %}
+
+                                                <a
+                                                    href="{% url 'consultations:add_prescription' appt.id %}"
+                                                    class="btn btn-sm btn-health rounded-pill px-3"
+                                                >
+                                                    <i class="bi bi-file-earmark-medical me-1"></i>
+                                                    Issue Rx
+                                                </a>
+
+                                                <a
+                                                    href="{% url 'consultations:create_referral' appt.patient.id %}"
+                                                    class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                                >
+                                                    <i class="bi bi-share me-1"></i>
+                                                    Refer
+                                                </a>
+
+                                            {% endif %}
+
+
+                                            <button
+                                                type="button"
+                                                class="btn btn-sm btn-outline-health rounded-pill px-3"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#apptModal{{ appt.id }}"
+                                            >
+                                                <i class="bi bi-eye me-1"></i>
+                                                Details
+                                            </button>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+
+                                    <td
+                                        colspan="5"
+                                        class="text-center text-muted py-5"
+                                    >
+                                        <i class="bi bi-calendar-x fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                                        No consultations assigned to your queue yet.
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            {# Incoming Referrals #}
+            <div
+                class="tab-pane fade"
+                id="incoming-referrals"
+                role="tabpanel"
+                aria-labelledby="incoming-referrals-tab"
+            >
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle m-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Patient</th>
+                                <th>Referring Specialist</th>
+                                <th style="min-width: 300px;">
+                                    Clinical Handover Notes
+                                </th>
+                                <th>Date Received</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for ref in incoming_referrals %}
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        {{ ref.patient.get_full_name|default:ref.patient.username }}
+                                    </td>
+
+
+                                    <td>
+
+                                        Dr.
+                                        {{ ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username }}
+
+                                        <div class="small text-muted">
+                                            {{ ref.referring_doctor.speciality.name|default:"General Medicine" }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <div
+                                            class="p-2 bg-light rounded-3 text-wrap"
+                                            style="max-width: 400px; font-size: 0.9rem;"
+                                        >
+                                            {{ ref.clinical_summary|default:"No notes provided." }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <div class="small text-muted">
+                                            <i class="bi bi-calendar me-1"></i>
+                                            {{ ref.created_at|date:"M d, Y" }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td class="text-end">
+
+                                        <a
+                                            href="{% url 'consultations:doctor_book_appointment' %}?patient_id={{ ref.patient.id }}"
+                                            class="btn btn-sm btn-primary rounded-pill px-3"
+                                        >
+                                            <i class="bi bi-calendar-plus me-1"></i>
+                                            Schedule Patient
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+
+                                    <td
+                                        colspan="5"
+                                        class="text-center text-muted py-5"
+                                    >
+                                        <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                                        No incoming referrals assigned to you.
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            {# Outgoing Referrals #}
+            <div
+                class="tab-pane fade"
+                id="outgoing-referrals"
+                role="tabpanel"
+                aria-labelledby="outgoing-referrals-tab"
+            >
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle m-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Patient</th>
+                                <th>Referred Doctor</th>
+                                <th style="min-width: 300px;">
+                                    Clinical Summary
+                                </th>
+                                <th>Status</th>
+                                <th>Sent Date</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for ref in outgoing_referrals %}
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        {{ ref.patient.get_full_name|default:ref.patient.username }}
+                                    </td>
+
+
+                                    <td>
+
+                                        Dr.
+                                        {{ ref.target_doctor.user.get_full_name|default:ref.target_doctor.user.username }}
+
+                                        <div class="small text-muted">
+                                            {{ ref.target_doctor.speciality.name|default:"Specialist" }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <div
+                                            class="text-truncate"
+                                            style="max-width: 350px;"
+                                            title="{{ ref.clinical_summary|default:'No notes provided.' }}"
+                                        >
+                                            {{ ref.clinical_summary|default:"No notes provided." }}
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1">
+                                            {{ ref.status|default:"SENT" }}
+                                        </span>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <div class="small text-muted">
+                                            {{ ref.created_at|date:"M d, Y" }}
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+
+                                    <td
+                                        colspan="5"
+                                        class="text-center text-muted py-5"
+                                    >
+                                        <i class="bi bi-send-check fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                                        You have not made any outgoing specialist referrals.
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+```
+
 </div>
 
-<!-- Modals Stack -->
+{# ========================================================= #}
+{# CONSULTATION DETAIL MODALS                                #}
+{# IMPORTANT: Modals intentionally live OUTSIDE the dashboard #}
+{# container to prevent Bootstrap stacking-context problems. #}
+{# ========================================================= #}
+
 {% for appt in appointments %}
-    <div class="modal fade" id="apptModal{{ appt.id }}" tabindex="-1" aria-labelledby="apptModalLabel{{ appt.id }}" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold" id="apptModalLabel{{ appt.id }}">Consultation Details</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
+```
+<div
+    class="modal fade"
+    id="apptModal{{ appt.id }}"
+    tabindex="-1"
+    aria-labelledby="apptModalLabel{{ appt.id }}"
+    aria-hidden="true"
+>
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+
+            {# Modal Header #}
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+
+                <div>
+
+                    <span class="text-muted small d-block mb-1">
+                        Appointment #{{ appt.id }}
+                    </span>
+
+                    <h5
+                        class="modal-title fw-bold text-dark"
+                        id="apptModalLabel{{ appt.id }}"
+                    >
+                        Consultation Details
+                    </h5>
+
                 </div>
-                <div class="modal-body py-3 text-start">
-                    <div class="mb-3">
-                        <span class="text-muted small d-block">Patient Name</span>
-                        <strong class="fs-6">{{ appt.patient.get_full_name|default:appt.patient.username }}</strong>
-                    </div>
-                    <div class="mb-3">
-                        <span class="text-muted small d-block">Date & Time</span>
-                        <strong>{{ appt.appointment_date }} at {{ appt.appointment_time }}</strong>
-                    </div>
-                    <div class="mb-3">
-                        <span class="text-muted small d-block">Full Symptoms / Patient Request</span>
-                        <div class="p-3 bg-light rounded-3 mt-1 text-dark" style="white-space: pre-line;">{{ appt.symptoms|default:"No details provided." }}</div>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
-                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
-                    
-                    <div class="d-flex gap-2">
-                        {% if appt.status == 'PENDING' %}
-                            <form action="{% url 'consultations:update_appointment_status' appt.id 'REJECTED' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger rounded-pill px-3">
-                                    <i class="bi bi-x-circle me-1"></i> Decline
-                                </button>
-                            </form>
-                            <form action="{% url 'consultations:update_appointment_status' appt.id 'APPROVED' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-health rounded-pill px-3">
-                                    <i class="bi bi-check-circle me-1"></i> Accept
-                                </button>
-                            </form>
-                        {% elif appt.status == 'APPROVED' %}
-                            <a href="{% url 'consultations:add_prescription' appt.id %}" class="btn btn-health rounded-pill px-3">
-                                <i class="bi bi-file-earmark-medical me-1"></i> Issue Prescription
-                            </a>
-                            <a href="{% url 'consultations:create_referral' appt.patient.id %}" class="btn btn-outline-primary rounded-pill px-3">
-                                <i class="bi bi-share me-1"></i> Refer Patient
-                            </a>
-                            <form action="{% url 'consultations:update_appointment_status' appt.id 'COMPLETED' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-success rounded-pill px-3">
-                                    <i class="bi bi-patch-check me-1"></i> Mark Attended
-                                </button>
-                            </form>
-                            <form action="{% url 'consultations:update_appointment_status' appt.id 'CANCELLED' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger rounded-pill px-3">
-                                    <i class="bi bi-x-circle me-1"></i> Cancel
-                                </button>
-                            </form>
-                        {% endif %}
-                    </div>
-                </div>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                ></button>
+
             </div>
+
+
+            {# Modal Body #}
+            <div class="modal-body px-4 py-3">
+
+                {# Patient Information #}
+                <div class="bg-light rounded-4 p-3 mb-3">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div
+                            class="rounded-circle bg-health text-white d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 48px; height: 48px;"
+                        >
+                            <i class="bi bi-person-fill fs-5"></i>
+                        </div>
+
+                        <div>
+
+                            <span class="text-muted small d-block">
+                                Patient
+                            </span>
+
+                            <strong class="fs-6 text-dark">
+                                {{ appt.patient.get_full_name|default:appt.patient.username }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {# Appointment Information #}
+                <div class="row g-3 mb-3">
+
+                    <div class="col-md-6">
+
+                        <div class="border rounded-4 p-3 h-100">
+
+                            <span class="text-muted small d-block mb-1">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                Scheduled Date
+                            </span>
+
+                            <strong class="text-dark">
+                                {{ appt.appointment_date }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <div class="border rounded-4 p-3 h-100">
+
+                            <span class="text-muted small d-block mb-1">
+                                <i class="bi bi-clock me-1"></i>
+                                Scheduled Time
+                            </span>
+
+                            <strong class="text-dark">
+                                {{ appt.appointment_time }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {# Appointment Status #}
+                <div class="mb-3">
+
+                    <span class="text-muted small d-block mb-1">
+                        Current Status
+                    </span>
+
+                    {% if appt.status == 'PENDING' %}
+
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-2">
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            Awaiting Doctor Decision
+                        </span>
+
+                    {% elif appt.status == 'APPROVED' %}
+
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Confirmed
+                        </span>
+
+                    {% elif appt.status == 'COMPLETED' %}
+
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-2">
+                            <i class="bi bi-patch-check me-1"></i>
+                            Consultation Completed
+                        </span>
+
+                    {% elif appt.status == 'EXPIRED' %}
+
+                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-2">
+                            <i class="bi bi-clock-history me-1"></i>
+                            Expired
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-2">
+                            {{ appt.get_status_display }}
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                {# Symptoms #}
+                <div>
+
+                    <span class="text-muted small d-block mb-1">
+                        Patient Notes / Symptoms
+                    </span>
+
+                    <div
+                        class="p-3 bg-light rounded-4 border text-dark"
+                        style="white-space: pre-line; min-height: 80px;"
+                    >
+                        {{ appt.symptoms|default:"No details provided." }}
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {# Modal Footer #}
+            <div class="modal-footer border-0 px-4 pb-4 pt-2">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary rounded-pill px-4"
+                    data-bs-dismiss="modal"
+                >
+                    Close
+                </button>
+
+
+                <div class="d-flex gap-2 flex-wrap justify-content-end">
+
+                    {% if appt.status == 'PENDING' %}
+
+                        {# Reject Appointment #}
+                        <form
+                            action="{% url 'consultations:update_appointment_status' appt.id 'REJECTED' %}"
+                            method="post"
+                            class="d-inline"
+                        >
+
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="btn btn-outline-danger rounded-pill px-4"
+                            >
+                                <i class="bi bi-x-circle me-1"></i>
+                                Decline
+                            </button>
+
+                        </form>
+
+
+                        {# Accept Appointment #}
+                        <form
+                            action="{% url 'consultations:update_appointment_status' appt.id 'APPROVED' %}"
+                            method="post"
+                            class="d-inline"
+                        >
+
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="btn btn-health rounded-pill px-4"
+                            >
+                                <i class="bi bi-check-circle me-1"></i>
+                                Accept Appointment
+                            </button>
+
+                        </form>
+
+
+                    {% elif appt.status == 'APPROVED' %}
+
+                        {# Join Consultation #}
+                        <a
+                            href="{% url 'consultations:doctor_portal' appt.id %}"
+                            class="btn btn-danger rounded-pill px-3"
+                        >
+                            <i class="bi bi-camera-video me-1"></i>
+                            Join Call
+                        </a>
+
+
+                        {# Prescription #}
+                        <a
+                            href="{% url 'consultations:add_prescription' appt.id %}"
+                            class="btn btn-health rounded-pill px-3"
+                        >
+                            <i class="bi bi-file-earmark-medical me-1"></i>
+                            Issue Rx
+                        </a>
+
+
+                        {# Referral #}
+                        <a
+                            href="{% url 'consultations:create_referral' appt.patient.id %}"
+                            class="btn btn-outline-primary rounded-pill px-3"
+                        >
+                            <i class="bi bi-share me-1"></i>
+                            Refer Patient
+                        </a>
+
+
+                        {# Complete Appointment #}
+                        <form
+                            action="{% url 'consultations:update_appointment_status' appt.id 'COMPLETED' %}"
+                            method="post"
+                            class="d-inline"
+                        >
+
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="btn btn-outline-success rounded-pill px-3"
+                            >
+                                <i class="bi bi-patch-check me-1"></i>
+                                Mark Attended
+                            </button>
+
+                        </form>
+
+
+                    {% elif appt.status == 'COMPLETED' %}
+
+                        {# Prescription for Completed Appointment #}
+                        <a
+                            href="{% url 'consultations:add_prescription' appt.id %}"
+                            class="btn btn-health rounded-pill px-3"
+                        >
+                            <i class="bi bi-file-earmark-medical me-1"></i>
+                            Issue Rx
+                        </a>
+
+
+                        {# Referral for Completed Appointment #}
+                        <a
+                            href="{% url 'consultations:create_referral' appt.patient.id %}"
+                            class="btn btn-outline-primary rounded-pill px-3"
+                        >
+                            <i class="bi bi-share me-1"></i>
+                            Refer Patient
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
         </div>
+
     </div>
+
+</div>
+```
+
 {% endfor %}
+
+{# Modal stacking protection. The modal itself is outside the dashboard. #}
+
+<style>
+    .ht-doctor .modal {
+        z-index: 1060;
+    }
+
+    .ht-doctor .modal-backdrop {
+        z-index: 1050;
+    }
+
+    .modal {
+        z-index: 1060;
+    }
+
+    .modal-backdrop {
+        z-index: 1050;
+    }
+</style>
+
 {% endblock %}

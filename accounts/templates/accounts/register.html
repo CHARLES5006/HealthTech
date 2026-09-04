@@ -1,39 +1,59 @@
-{% extends 'accounts/common.html' %}
-
-{% block title %}Register - HealthTech{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body p-4">
-                <h2 class="text-center fw-bold text-health mb-4">Create an Account</h2>
-                
-                <form method="POST">
-                    {% csrf_token %}
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label class="form-label fw-medium text-secondary">{{ field.label }}</label>
-                            <input type="{{ field.field.widget.input_type }}" 
-                                name="{{ field.name }}" 
-                                class="form-control" 
-                                required>
-                            {% if field.errors %}
-                                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-
-                    <button type="submit" class="btn btn-health w-100 py-2 rounded-3 mt-2 fw-semibold">
-                        Sign Up
-                    </button>
-                </form>
-
-                <div class="text-center mt-3">
-                    <small class="text-muted">Already have an account? <a href="{% url 'login' %}" class="text-health fw-semibold">Log In</a></small>
-                </div>
-            </div>
-        </div>
+{% extends 'accounts/common.html' %} {% block title %}Register - HealthTech{%
+endblock %} {% block content %}
+<div class="row justify-content-center align-items-center g-4 py-lg-4">
+  <div class="col-lg-5 d-none d-lg-block">
+    <div class="ht-page-hero p-5 h-100">
+      <span class="badge badge-role mb-3">Begin with HealthTech</span>
+      <h1 class="h2">Put your next healthcare step in one place.</h1>
+      <p class="text-muted mb-0">
+        Create an account to find doctors, manage visits and keep your care
+        details close at hand.
+      </p>
     </div>
+  </div>
+  <div class="col-md-6 col-lg-5">
+    <div class="card shadow-sm border-0 rounded-4 ht-surface">
+      <div class="card-body p-4">
+        <h2 class="text-center fw-bold text-health mb-4">Create an Account</h2>
+
+        <form method="POST">
+          {% csrf_token %} {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label fw-medium text-secondary"
+              >{{ field.label }}</label
+            >
+            <input
+              type="{{ field.field.widget.input_type }}"
+              name="{{ field.name }}"
+              class="form-control"
+              required
+            />
+            {% if field.errors %}
+            <div class="text-danger small mt-1">
+              {{ field.errors|striptags }}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+
+          <button
+            type="submit"
+            class="btn btn-health w-100 py-2 rounded-3 mt-2 fw-semibold"
+          >
+            Sign Up
+          </button>
+        </form>
+
+        <div class="text-center mt-3">
+          <small class="text-muted"
+            >Already have an account?
+            <a href="{% url 'login' %}" class="text-health fw-semibold"
+              >Log In</a
+            ></small
+          >
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

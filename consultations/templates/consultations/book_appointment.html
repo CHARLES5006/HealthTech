@@ -1,144 +1,301 @@
 {% extends 'accounts/common.html' %}
 
-{% block title %}Book Consultation with Dr. {{ doctor.user.get_full_name|default:doctor.user.username }} - HealthTech{% endblock %}
+{% block title %}Book Consultation with Dr. {{ doctor.user.get_full_name|default:doctor.user.username }} - HealthTech
+{% endblock %}
 
 {% block content %}
+
 <div class="container py-3">
-    <!-- Back Button -->
-    <div class="mb-3">
-        <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-            <i class="bi bi-arrow-left me-1"></i> Back to Doctors
-        </a>
-    </div>
 
-    <div class="row g-4 justify-content-center">
-        <!-- Left Column: Doctor Info Summary Card -->
-        <div class="col-lg-4">
-            <div class="card text-white border-0 rounded-4 shadow-sm h-100 p-4 d-flex flex-column justify-content-between" style="background: linear-gradient(135deg, var(--ht-primary, #0d6efd) 0%, var(--ht-primary-hover, #0b5ed7) 100%);">
-                <div>
-                    <span class="badge bg-white bg-opacity-20 text-white rounded-pill px-3 py-1 small fw-medium mb-3">
-                        <i class="bi bi-patch-check-fill me-1"></i> Verified Specialist
-                    </span>
+{# Back Button #}
 
-                    <div class="text-center my-3">
-                        {% if doctor.profile_picture %}
-                            <img src="{{ doctor.profile_picture.url }}" alt="Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}" class="rounded-circle object-fit-cover shadow border border-3 border-white mb-3" width="96" height="96">
-                        {% elif doctor.user.profile.profile_picture %}
-                            <img src="{{ doctor.user.profile.profile_picture.url }}" alt="Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}" class="rounded-circle object-fit-cover shadow border border-3 border-white mb-3" width="96" height="96">
-                        {% else %}
-                            <div class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center shadow mx-auto mb-3 fw-bold fs-2" style="width: 96px; height: 96px;">
-                                {{ doctor.user.first_name|slice:":1"|default:"D" }}
-                            </div>
-                        {% endif %}
+  <div class="mb-3">
+    <a
+      href="{% url 'consultations:doctor_directory' %}"
+      class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+    >
+      <i class="bi bi-arrow-left me-1"></i>
+      Back to Doctors
+    </a>
+  </div>
 
-                        <h4 class="fw-bold m-0 text-white">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</h4>
-                        <p class="text-white-50 small mt-1 mb-2">
-                            {{ doctor.speciality.name|default:"General Physician" }}
-                            {% if doctor.doctor_type_label %}
-                                <span class="badge bg-white text-dark ms-1">{{ doctor.doctor_type_label }}</span>
-                            {% endif %}
-                        </p>
-                    </div>
+  <div class="row g-4 justify-content-center">
 
-                    <hr class="border-white opacity-25 my-3">
+{# Left Column: Doctor Information Summary #}
+<div class="col-lg-4">
 
-                    <div class="d-flex flex-column gap-2 small">
-                        <div class="d-flex justify-content-between">
-                            <span class="text-white-50"><i class="bi bi-briefcase me-2"></i>Experience:</span>
-                            <strong class="text-white">{{ doctor.years_of_experience|default:"1" }} Years</strong>
-                        </div>
-                        <div class="d-flex justify-content-between">
-                            <span class="text-white-50"><i class="bi bi-shield-check me-2"></i>License No:</span>
-                            <strong class="text-white">{{ doctor.license_number|default:"Verified" }}</strong>
-                        </div>
-                        <div class="d-flex justify-content-between">
-                            <span class="text-white-50"><i class="bi bi-cash-stack me-2"></i>Consultation Fee:</span>
-                            <strong class="text-white fs-6">${{ doctor.consultation_fee|default:"0" }}</strong>
-                        </div>
-                    </div>
+    <div
+        class="card text-white border-0 rounded-4 shadow-sm h-100 p-4 d-flex flex-column justify-content-between"
+        style="background: linear-gradient(135deg, var(--ht-primary, #0d6efd) 0%, var(--ht-primary-hover, #0b5ed7) 100%);"
+>
 
-                    {% if doctor.bio %}
-                        <p class="small text-white-50 mt-3 pt-3 border-top border-white border-opacity-25 mb-0">
-                            {{ doctor.bio }}
-                        </p>
-                    {% endif %}
-                </div>
+    <div>
 
-                <div class="bg-white bg-opacity-10 rounded-3 p-3 mt-4 text-center small">
-                    <i class="bi bi-clock-history me-1"></i> Average Response Time: <strong>&lt; 15 mins</strong>
-                </div>
-            </div>
+        <span class="badge bg-white bg-opacity-20 text-white rounded-pill px-3 py-1 small fw-medium mb-3">
+            <i class="bi bi-patch-check-fill me-1"></i>
+            Verified Specialist
+        </span>
+
+      {# Doctor Profile #}
+      <div class="text-center my-3">
+
+        {% if doctor.user.profile.profile_picture %}
+
+        <img
+          src="{{ doctor.user.profile.profile_picture.url }}"
+          alt="Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}"
+          class="rounded-circle object-fit-cover shadow border border-3 border-white mb-3"
+          width="96"
+          height="96"
+        />
+
+        {% else %}
+
+        <div
+          class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center shadow mx-auto mb-3 fw-bold fs-2"
+          style="width: 96px; height: 96px;"
+        >
+          {{ doctor.user.first_name|slice:":1"|default:"D" }}
         </div>
 
-        <!-- Right Column: Appointment Form -->
-        <div class="col-lg-7">
-            <div class="card border-0 rounded-4 shadow-sm bg-white p-4 p-md-5">
-                <h3 class="fw-bold text-dark mb-1">Schedule Your Visit</h3>
-                <p class="text-muted small mb-4">Select your preferred date, time, and attach up to 5 photos/documents of your condition.</p>
+        {% endif %}
 
-                <form method="POST" action="{% url 'consultations:book_appointment' doctor.id %}" enctype="multipart/form-data">
-                    {% csrf_token %}
+        <h4 class="fw-bold m-0 text-white">
+          Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}
+        </h4>
 
-                    {% if form.non_field_errors %}
-                        <div class="alert alert-danger rounded-3 py-2 px-3 mb-3 small" role="alert">
-                            {% for error in form.non_field_errors %}
-                                <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
+        <p class="text-white-50 small mt-1 mb-2">
+          {{ doctor.speciality.name|default:"General Physician" }}
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label for="{{ form.appointment_date.id_for_label }}" class="form-label fw-semibold text-secondary small">
-                                <i class="bi bi-calendar-event me-1 text-health"></i> Preferred Date
-                            </label>
-                            {{ form.appointment_date }}
-                            {% if form.appointment_date.errors %}
-                                <div class="text-danger small mt-1">{{ form.appointment_date.errors|striptags }}</div>
-                            {% endif %}
-                        </div>
+          {% if doctor.doctor_type_label %}
+          <span class="badge bg-white text-dark ms-1">
+            {{ doctor.doctor_type_label }}
+          </span>
+          {% endif %}
+        </p>
 
-                        <div class="col-md-6">
-                            <label for="{{ form.appointment_time.id_for_label }}" class="form-label fw-semibold text-secondary small">
-                                <i class="bi bi-clock me-1 text-health"></i> Preferred Time
-                            </label>
-                            {{ form.appointment_time }}
-                            {% if form.appointment_time.errors %}
-                                <div class="text-danger small mt-1">{{ form.appointment_time.errors|striptags }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
+      </div>
 
-                    <div class="mb-3">
-                        <label for="{{ form.symptoms.id_for_label }}" class="form-label fw-semibold text-secondary small">
-                            <i class="bi bi-chat-left-text me-1 text-health"></i> Reason for Visit / Symptoms
-                        </label>
-                        {{ form.symptoms }}
-                        {% if form.symptoms.errors %}
-                            <div class="text-danger small mt-1">{{ form.symptoms.errors|striptags }}</div>
-                        {% endif %}
-                    </div>
+      <hr class="border-white opacity-25 my-3" />
 
-                    <!-- Multi-File Attachment Input (Max 5 files) -->
-                    <div class="mb-4">
-                        <label for="id_attachments" class="form-label fw-semibold text-secondary small">
-                            <i class="bi bi-images me-1 text-health"></i> Attach Complaint Images / Reports (Up to 5 files)
-                        </label>
-                        <input type="file" name="attachments" id="id_attachments" class="form-control" accept="image/*,.pdf" multiple>
-                        <div class="form-text small text-muted">You can select up to 5 photos (rashes, affected areas, wound, or lab reports). Max 10MB per file.</div>
-                    </div>
+      {# Doctor Details #}
+      <div class="d-flex flex-column gap-2 small">
 
-                    <div class="d-flex align-items-center justify-content-between pt-3 border-top">
-                        <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-outline-secondary rounded-pill px-4">
-                            Cancel
-                        </a>
-                        <button type="submit" class="btn btn-health btn-lg rounded-pill px-5 fs-6">
-                            <i class="bi bi-check-circle-fill me-1"></i> Confirm Booking
-                        </button>
-                    </div>
-                </form>
-            </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-white-50">
+            <i class="bi bi-briefcase me-2"></i>
+            Experience:
+          </span>
+
+          <strong class="text-white">
+            {{ doctor.years_of_experience|default:"1" }} Years
+          </strong>
         </div>
+
+        <div class="d-flex justify-content-between">
+          <span class="text-white-50">
+            <i class="bi bi-shield-check me-2"></i>
+            License No:
+          </span>
+
+          <strong class="text-white">
+            {{ doctor.license_number|default:"Verified" }}
+          </strong>
+        </div>
+
+        <div class="d-flex justify-content-between">
+          <span class="text-white-50">
+            <i class="bi bi-cash-stack me-2"></i>
+            Consultation Fee:
+          </span>
+
+          <strong class="text-white fs-6">
+            NGN {{ doctor.consultation_fee|default:"0" }}
+          </strong>
+        </div>
+
+      </div>
+
+      {# Doctor Bio #}
+      {% if doctor.bio %}
+      <p class="small text-white-50 mt-3 pt-3 border-top border-white border-opacity-25 mb-0">
+        {{ doctor.bio }}
+      </p>
+      {% endif %}
+
     </div>
+
+    {# Security Notice #}
+    <div class="bg-white bg-opacity-10 rounded-3 p-3 mt-4 text-center small">
+      <i class="bi bi-shield-check me-1"></i>
+      Your request will be sent securely to this doctor.
+    </div>
+
+  </div>
+
 </div>
+
+{# Right Column: Appointment Form #}
+<div class="col-lg-7">
+
+  <div class="card border-0 rounded-4 shadow-sm bg-white p-4 p-md-5">
+
+    <h3 class="fw-bold text-dark mb-1">
+      Schedule Your Visit
+    </h3>
+
+    <p class="text-muted small mb-4">
+      Select your preferred date, time, and attach up to 5 photos/documents
+      of your condition.
+    </p>
+
+    <form
+      method="POST"
+      action="{% url 'consultations:book_appointment' doctor.id %}"
+      enctype="multipart/form-data"
+    >
+
+      {% csrf_token %}
+
+      {# Non-field Form Errors #}
+      {% if form.non_field_errors %}
+      <div
+        class="alert alert-danger rounded-3 py-2 px-3 mb-3 small"
+        role="alert"
+      >
+
+        {% for error in form.non_field_errors %}
+        <div>
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          {{ error }}
+        </div>
+        {% endfor %}
+
+      </div>
+      {% endif %}
+
+      {# Date and Time #}
+      <div class="row g-3 mb-3">
+
+        <div class="col-md-6">
+
+          <label
+            for="{{ form.appointment_date.id_for_label }}"
+            class="form-label fw-semibold text-secondary small"
+          >
+            <i class="bi bi-calendar-event me-1 text-health"></i>
+            Preferred Date
+          </label>
+
+          {{ form.appointment_date }}
+
+          {% if form.appointment_date.errors %}
+          <div class="text-danger small mt-1">
+            {{ form.appointment_date.errors|striptags }}
+          </div>
+          {% endif %}
+
+        </div>
+
+        <div class="col-md-6">
+
+          <label
+            for="{{ form.appointment_time.id_for_label }}"
+            class="form-label fw-semibold text-secondary small"
+          >
+            <i class="bi bi-clock me-1 text-health"></i>
+            Preferred Time
+          </label>
+
+          {{ form.appointment_time }}
+
+          {% if form.appointment_time.errors %}
+          <div class="text-danger small mt-1">
+            {{ form.appointment_time.errors|striptags }}
+          </div>
+          {% endif %}
+
+        </div>
+
+      </div>
+
+      {# Symptoms and Reason for Visit #}
+      <div class="mb-3">
+
+        <label
+          for="{{ form.symptoms.id_for_label }}"
+          class="form-label fw-semibold text-secondary small"
+        >
+          <i class="bi bi-chat-left-text me-1 text-health"></i>
+          Reason for Visit / Symptoms
+        </label>
+
+        {{ form.symptoms }}
+
+        {% if form.symptoms.errors %}
+        <div class="text-danger small mt-1">
+          {{ form.symptoms.errors|striptags }}
+        </div>
+        {% endif %}
+
+      </div>
+
+      {# Multi-File Attachment Input #}
+      <div class="mb-4">
+
+        <label
+          for="id_attachments"
+          class="form-label fw-semibold text-secondary small"
+        >
+          <i class="bi bi-images me-1 text-health"></i>
+          Attach Complaint Images / Reports (Up to 5 files)
+        </label>
+
+        <input
+          type="file"
+          name="attachments"
+          id="id_attachments"
+          class="form-control"
+          accept="image/*,.pdf"
+          multiple
+        />
+
+        <div class="form-text small text-muted">
+          You can select up to 5 photos (rashes, affected areas, wound, or
+          lab reports). Max 10MB per file.
+        </div>
+
+      </div>
+
+      {# Booking Actions #}
+      <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+
+        <a
+          href="{% url 'consultations:doctor_directory' %}"
+          class="btn btn-outline-secondary rounded-pill px-4"
+        >
+          Cancel
+        </a>
+
+        <button
+          type="submit"
+          class="btn btn-health btn-lg rounded-pill px-5 fs-6"
+        >
+          <i class="bi bi-check-circle-fill me-1"></i>
+          Confirm Booking
+        </button>
+
+        </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+  </div>
+
+</div>
+
 {% endblock %}

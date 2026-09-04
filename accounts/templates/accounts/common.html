@@ -1,312 +1,593 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}HealthTech{% endblock %}</title>
-    
-    <!-- Bootstrap 5 & Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <title>{% block title %}HealthTech{% endblock %}</title>
 
-    <style>
-        :root {
-            --ht-primary: #0E6259;
-            --ht-primary-hover: #0A4A43;
-            --ht-primary-light: #2DD4BF;
-            --ht-primary-subtle: #E6F4F1;
-            --ht-primary-border: #B2E2D8;
-            --ht-accent: #E06A55;
-            --ht-accent-hover: #C95541;
-            --ht-accent-subtle: #FDF2F0;
-            --ht-bg: #FAFAF7;
-            --ht-surface: #FFFFFF;
-            --ht-border: #E6E8E3;
-            --ht-text-main: #1A2523;
-            --ht-text-muted: #4A5855;
-            --ht-text-light: #70807C;
-        }
+{% load static %}
 
-        body {
-            background-color: var(--ht-bg);
-            color: var(--ht-text-main);
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            font-size: 1rem;
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-        }
+  <link
+    rel="stylesheet"
+    href="{% static 'css/healthtech.css' %}"
+  >
 
-        h1, h2, h3, h4, h5, h6, .navbar-brand {
-            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-            color: var(--ht-text-main);
-            font-weight: 700;
-            letter-spacing: -0.02em;
-        }
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
 
-        .navbar {
-            background-color: var(--ht-surface) !important;
-            border-bottom: 1px solid var(--ht-border);
-        }
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+    rel="stylesheet"
+  >
 
-        .bg-health { background-color: var(--ht-primary) !important; }
-        .text-health { color: var(--ht-primary) !important; }
+  <link rel="preconnect" href="https://fonts.googleapis.com">
 
-        .badge-role {
-            background-color: var(--ht-primary-subtle);
-            color: var(--ht-primary);
-            border: 1px solid var(--ht-primary-border);
-            font-size: 0.75rem;
-            font-weight: 700;
-            padding: 0.35em 0.7em;
-            border-radius: 50rem;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            transition: all 0.2s ease;
-        }
+  <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin
+  >
 
-        .btn-outline-health {
-            border: 1.5px solid var(--ht-primary-border);
-            color: var(--ht-primary) !important;
-            font-weight: 600;
-            background: var(--ht-surface);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  >
 
-        .btn-outline-health:hover,
-        .btn-outline-health.show {
-            background-color: var(--ht-primary);
-            border-color: var(--ht-primary);
-            color: #ffffff !important;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(14, 98, 89, 0.15);
-        }
+  <style>
+    :root {
+      --ht-primary: #0e6259;
+      --ht-primary-hover: #0a4a43;
+      --ht-primary-light: #2dd4bf;
+      --ht-primary-subtle: #e6f4f1;
+      --ht-primary-border: #b2e2d8;
 
-        .btn-outline-health:hover .badge-role,
-        .btn-outline-health.show .badge-role {
-            background-color: rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.4);
-        }
+      --ht-accent: #e06a55;
+      --ht-accent-hover: #c95541;
+      --ht-accent-subtle: #fdf2f0;
 
-        .btn-health {
-            background-color: var(--ht-primary);
-            color: #ffffff !important;
-            font-weight: 600;
-            padding: 0.65rem 1.35rem;
-            border-radius: 50rem;
-            border: none;
-            box-shadow: 0 2px 6px rgba(14, 98, 89, 0.18);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+      --ht-bg: #fafaf7;
+      --ht-surface: #ffffff;
+      --ht-border: #e6e8e3;
 
-        .btn-health:hover {
-            background-color: var(--ht-primary-hover);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 14px rgba(14, 98, 89, 0.25);
-        }
+      --ht-text-main: #1a2523;
+      --ht-text-muted: #4a5855;
+      --ht-text-light: #70807c;
+    }
 
-        .btn-accent {
-            background-color: var(--ht-accent);
-            color: #ffffff !important;
-            font-weight: 600;
-            padding: 0.65rem 1.35rem;
-            border-radius: 50rem;
-            border: none;
-            box-shadow: 0 2px 8px rgba(224, 106, 85, 0.22);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+    body {
+      background-color: var(--ht-bg);
+      color: var(--ht-text-main);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        .btn-accent:hover {
-            background-color: var(--ht-accent-hover);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(224, 106, 85, 0.3);
-        }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    .navbar-brand {
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        color: var(--ht-text-main);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
 
-        .card-hover {
-            background: var(--ht-surface);
-            border: 1px solid var(--ht-border);
-            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-        }
+    .navbar {
+        background-color: var(--ht-surface) !important;
+        border-bottom: 1px solid var(--ht-border);
+    }
 
-        .card-hover:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px -6px rgba(14, 98, 89, 0.08);
-            border-color: var(--ht-primary-border);
-        }
-    </style>
+    .bg-health {
+        background-color: var(--ht-primary) !important;
+    }
+
+    .text-health {
+        color: var(--ht-primary) !important;
+    }
+
+    .badge-role {
+      background-color: var(--ht-primary-subtle);
+      color: var(--ht-primary);
+      border: 1px solid var(--ht-primary-border);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.35em 0.7em;
+      border-radius: 50rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline-health {
+      border: 1.5px solid var(--ht-primary-border);
+      color: var(--ht-primary) !important;
+      font-weight: 600;
+      background: var(--ht-surface);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-outline-health:hover,
+    .btn-outline-health.show {
+      background-color: var(--ht-primary);
+      border-color: var(--ht-primary);
+      color: #ffffff !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(14, 98, 89, 0.15);
+    }
+
+    .btn-outline-health:hover .badge-role,
+    .btn-outline-health.show .badge-role {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-health {
+      background-color: var(--ht-primary);
+      color: #ffffff !important;
+      font-weight: 600;
+      padding: 0.65rem 1.35rem;
+      border-radius: 50rem;
+      border: none;
+      box-shadow: 0 2px 6px rgba(14, 98, 89, 0.18);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-health:hover {
+      background-color: var(--ht-primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(14, 98, 89, 0.25);
+    }
+
+    .btn-accent {
+      background-color: var(--ht-accent);
+      color: #ffffff !important;
+      font-weight: 600;
+      padding: 0.65rem 1.35rem;
+      border-radius: 50rem;
+      border: none;
+      box-shadow: 0 2px 8px rgba(224, 106, 85, 0.22);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-accent:hover {
+      background-color: var(--ht-accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(224, 106, 85, 0.3);
+    }
+
+    .card-hover {
+      background: var(--ht-surface);
+      border: 1px solid var(--ht-border);
+      transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -6px rgba(14, 98, 89, 0.08);
+      border-color: var(--ht-primary-border);
+    }
+
+    .dropdown-item.account-danger {
+      color: #dc3545;
+      font-weight: 600;
+    }
+
+    .dropdown-item.account-danger:hover,
+    .dropdown-item.account-danger:focus {
+      background-color: #fff1f2;
+      color: #b02a37;
+    }
+  </style>
+
+{% block extra_css %}{% endblock %}
+
 </head>
+
 <body class="d-flex flex-column min-vh-100">
 
-    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center fw-bold text-health fs-4" href="{% url 'home' %}">
-                <div class="bg-health text-white rounded-3 p-2 d-flex align-items-center justify-content-center me-2" style="width: 38px; height: 38px;">
-                    <i class="bi bi-heart-pulse-fill fs-5"></i>
-                </div>
-                <span>Health<span class="text-dark">Tech</span></span>
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+    <div class="container">
+
+
+  {% comment %} Brand {% endcomment %}
+  <a
+    class="navbar-brand d-flex align-items-center fw-bold text-health fs-4"
+    href="{% url 'home' %}"
+  >
+    <div
+      class="bg-health text-white rounded-3 p-2 d-flex align-items-center justify-content-center me-2"
+      style="width: 38px; height: 38px;"
+    >
+      <i class="bi bi-heart-pulse-fill fs-5"></i>
+    </div>
+
+    <span>
+      Health<span class="text-dark">Tech</span>
+    </span>
+  </a>
+
+  <button
+    class="navbar-toggler border-0"
+    type="button"
+    data-bs-toggle="collapse"
+    data-bs-target="#navbarMain"
+    aria-controls="navbarMain"
+    aria-expanded="false"
+    aria-label="Toggle navigation"
+  >
+    <span class="navbar-toggler-icon"></span>
+  </button>
+
+  <div
+    class="collapse navbar-collapse"
+    id="navbarMain"
+  >
+
+    <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+
+      <li class="nav-item">
+        <a
+          class="nav-link fw-semibold"
+          href="{% url 'home' %}"
+        >
+          Home
+        </a>
+      </li>
+
+      {% if user.is_authenticated %}
+
+        <li class="nav-item">
+          <a
+            class="nav-link fw-semibold text-health"
+            href="{% url 'dashboard' %}"
+          >
+            Dashboard
+          </a>
+        </li>
+
+        {% if user.profile.role == 'patient' %}
+          <li class="nav-item">
+            <a
+              class="nav-link fw-semibold"
+              href="{% url 'consultations:my_prescriptions' %}"
+            >
+              Prescriptions
             </a>
-
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navbarMain">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
-                    <li class="nav-item">
-                        <a class="nav-link fw-semibold" href="{% url 'home' %}">Home</a>
-                    </li>
-                    {% if user.is_authenticated %}
-                        <li class="nav-item">
-                            <a class="nav-link fw-semibold text-health" href="{% url 'dashboard' %}">Dashboard</a>
-                        </li>
-                        {% if user.profile.role == 'patient' %}
-                            <li class="nav-item">
-                                <a class="nav-link fw-semibold" href="{% url 'consultations:my_prescriptions' %}">
-                                    Prescriptions
-                                </a>
-                            </li>
-                        {% endif %}
-                    {% endif %}
-                    <li class="nav-item">
-                        <a class="nav-link fw-semibold" href="{% url 'blog:post_list' %}">Blog</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-semibold" href="{% url 'store:store_catalog' %}">Pharmacy & Store</a>
-                    </li>
-                </ul>
-
-                <div class="d-flex align-items-center gap-2">
-                    <!-- FIXED: Dynamic Role-Based Call To Action (Hidden for guests) -->
-                    {% if user.is_authenticated %}
-                        {% if user.profile.role == 'patient' %}
-                            <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-accent btn-md shadow-sm me-2">
-                                <i class="bi bi-chat-heart-fill me-1"></i> Chat a Doc
-                            </a>
-                        {% elif user.profile.role == 'doctor' %}
-                            <a href="{% url 'consultations:doctor_dashboard' %}" class="btn btn-accent btn-md shadow-sm me-2">
-                                <i class="bi bi-journal-medical me-1"></i> Doctor Portal
-                            </a>
-                        {% elif user.profile.role == 'vendor' %}
-                            <a href="{% url 'store:pharmacist_dashboard' %}" class="btn btn-accent btn-md shadow-sm me-2">
-                                <i class="bi bi-shop me-1"></i> Vendor Portal
-                            </a>
-                        {% endif %}
-                    {% endif %}
-
-                    {% if user.is_authenticated %}
-                        <div class="dropdown">
-                            <button class="btn btn-outline-health btn-md dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3 py-2" 
-                                    type="button" 
-                                    id="userDropdown" 
-                                    data-bs-toggle="dropdown" 
-                                    aria-expanded="false">
-                                
-                                {% if user.profile.profile_picture %}
-                                    <img src="{{ user.profile.profile_picture.url }}" alt="{{ user.username }}" class="rounded-circle object-fit-cover" width="28" height="28">
-                                {% else %}
-                                    <div class="bg-health text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.8rem;">
-                                        <i class="bi bi-person-fill"></i>
-                                    </div>
-                                {% endif %}
-                                
-                                <span class="fw-semibold text-dark">{{ user.username }}</span>
-                                <span class="badge badge-role ms-1">{{ user.profile.get_role_display }}</span>
-                            </button>
-
-                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 p-2 rounded-4" aria-labelledby="userDropdown">
-                                <li>
-                                    <div class="px-3 py-2">
-                                        <span class="d-block text-muted small">Signed in as</span>
-                                        <strong class="text-dark">{{ user.username }}</strong>
-                                    </div>
-                                </li>
-                                <li><hr class="dropdown-divider my-1"></li>
-
-                                <li>
-                                    <a class="dropdown-item rounded-2 py-2" href="{% url 'profile' %}">
-                                        <i class="bi bi-person me-2 text-health"></i> View Profile
-                                    </a>
-                                </li>
-
-                                {% if user.profile.role == 'patient' %}
-                                    <li>
-                                        <a class="dropdown-item rounded-2 py-2" href="{% url 'consultations:my_prescriptions' %}">
-                                            <i class="bi bi-capsule me-2 text-health"></i> My Prescriptions
-                                        </a>
-                                    </li>
-                                {% endif %}
-
-                                {% if user.profile.role == 'admin' or user.is_staff %}
-                                    <li>
-                                        <a class="dropdown-item rounded-2 py-2 text-danger fw-semibold" href="/admin/" target="_blank">
-                                            <i class="bi bi-shield-lock me-2"></i> Admin Dashboard
-                                        </a>
-                                    </li>
-                                {% endif %}
-
-                                {% if user.profile.role == 'doctor' %}
-                                    <li>
-                                        <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{% url 'consultations:doctor_dashboard' %}">
-                                            <i class="bi bi-journal-medical me-2 text-health"></i> Doctor Portal
-                                        </a>
-                                    </li>
-                                {% endif %}
-
-                                {% if user.profile.role == 'vendor' %}
-                                    <li>
-                                        <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{% url 'store:pharmacist_dashboard' %}">
-                                            <i class="bi bi-shop me-2 text-health"></i> Vendor Portal
-                                        </a>
-                                    </li>
-                                {% endif %}
-
-                                <li><hr class="dropdown-divider my-1"></li>
-                                <li>
-                                    <form action="{% url 'logout' %}" method="post" class="m-0">
-                                        {% csrf_token %}
-                                        <button type="submit" class="dropdown-item rounded-2 py-2 text-muted border-0 bg-transparent w-100 text-start">
-                                            <i class="bi bi-box-arrow-right me-2"></i> Logout
-                                        </button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </div>
-                    {% else %}
-                        <a href="{% url 'login' %}" class="btn btn-outline-health btn-md rounded-pill px-3">Log In</a>
-                        <a href="{% url 'register' %}" class="btn btn-health btn-md rounded-pill px-3">Register</a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </nav>
-
-    <main class="container my-auto py-4">
-        {% if messages %}
-            <div class="container mb-4">
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm border-0" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            </div>
+          </li>
         {% endif %}
 
-        {% block content %}
-        {% endblock %}
-    </main>
+      {% endif %}
 
-    <footer class="bg-dark text-white py-4 mt-auto border-top border-secondary border-opacity-25">
-        <div class="container text-center">
-            <p class="m-0 text-white-50 small">&copy; 2026 HealthTech. All rights reserved.</p>
+      <li class="nav-item">
+        <a
+          class="nav-link fw-semibold"
+          href="{% url 'blog:post_list' %}"
+        >
+          Blog
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          class="nav-link fw-semibold"
+          href="{% url 'store:store_catalog' %}"
+        >
+          Pharmacy &amp; Store
+        </a>
+      </li>
+
+    </ul>
+
+    <div class="d-flex align-items-center gap-2">
+
+      {% if user.is_authenticated %}
+
+        {% if user.profile.role == 'patient' %}
+
+          <a
+            href="{% url 'consultations:doctor_directory' %}"
+            class="btn btn-accent btn-md shadow-sm me-2"
+          >
+            <i class="bi bi-chat-heart-fill me-1"></i>
+            Chat a Doc
+          </a>
+
+        {% elif user.profile.role == 'doctor' %}
+
+          <a
+            href="{% url 'dashboard' %}"
+            class="btn btn-accent btn-md shadow-sm me-2"
+          >
+            <i class="bi bi-journal-medical me-1"></i>
+            Doctor Dashboard
+          </a>
+
+        {% elif user.profile.role == 'vendor' %}
+
+          <a
+            href="{% url 'store:pharmacist_dashboard' %}"
+            class="btn btn-accent btn-md shadow-sm me-2"
+          >
+            <i class="bi bi-shop me-1"></i>
+            Vendor Portal
+          </a>
+
+        {% endif %}
+
+      {% endif %}
+
+      {% if user.is_authenticated %}
+
+        <div class="dropdown">
+
+          <button
+            class="btn btn-outline-health btn-md dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3 py-2"
+            type="button"
+            id="userDropdown"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+
+            {% if user.profile.profile_picture %}
+
+              <img
+                src="{{ user.profile.profile_picture.url }}"
+                alt="{{ user.username }}"
+                class="rounded-circle object-fit-cover"
+                width="28"
+                height="28"
+              >
+
+            {% else %}
+
+              <div
+                class="bg-health text-white rounded-circle d-flex align-items-center justify-content-center"
+                style="width: 28px; height: 28px; font-size: 0.8rem;"
+              >
+                <i class="bi bi-person-fill"></i>
+              </div>
+
+            {% endif %}
+
+            <span class="fw-semibold text-dark">
+              {{ user.username }}
+            </span>
+
+            <span class="badge badge-role ms-1">
+              {{ user.profile.get_role_display }}
+            </span>
+
+          </button>
+
+          <ul
+            class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 p-2 rounded-4"
+            aria-labelledby="userDropdown"
+          >
+
+            <li>
+              <div class="px-3 py-2">
+                <span class="d-block text-muted small">
+                  Signed in as
+                </span>
+
+                <strong class="text-dark">
+                  {{ user.username }}
+                </strong>
+              </div>
+            </li>
+
+            <li>
+              <hr class="dropdown-divider my-1">
+            </li>
+
+            <li>
+              <a
+                class="dropdown-item rounded-2 py-2"
+                href="{% url 'profile' %}"
+              >
+                <i class="bi bi-person me-2 text-health"></i>
+                View Profile
+              </a>
+            </li>
+
+            {% if user.profile.role == 'patient' %}
+
+              <li>
+                <a
+                  class="dropdown-item rounded-2 py-2"
+                  href="{% url 'consultations:my_prescriptions' %}"
+                >
+                  <i class="bi bi-capsule me-2 text-health"></i>
+                  My Prescriptions
+                </a>
+              </li>
+
+            {% endif %}
+
+            {% if user.profile.role == 'admin' %}
+
+              <li>
+                <a
+                  class="dropdown-item rounded-2 py-2 text-danger fw-semibold"
+                  href="/admin/"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <i class="bi bi-shield-lock me-2"></i>
+                  Admin Dashboard
+                </a>
+              </li>
+
+            {% endif %}
+
+            {% if user.is_staff and user.profile.role != 'admin' %}
+
+              <li>
+                <a
+                  class="dropdown-item rounded-2 py-2 text-danger fw-semibold"
+                  href="/admin/"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <i class="bi bi-shield-lock me-2"></i>
+                  Admin Dashboard
+                </a>
+              </li>
+
+            {% endif %}
+
+            {% if user.profile.role == 'doctor' %}
+
+              <li>
+                <a
+                  class="dropdown-item rounded-2 py-2 fw-semibold"
+                  href="{% url 'dashboard' %}"
+                >
+                  <i class="bi bi-journal-medical me-2 text-health"></i>
+                  Doctor Dashboard
+                </a>
+              </li>
+
+            {% endif %}
+
+            {% if user.profile.role == 'vendor' %}
+
+              <li>
+                <a
+                  class="dropdown-item rounded-2 py-2 fw-semibold"
+                  href="{% url 'store:pharmacist_dashboard' %}"
+                >
+                  <i class="bi bi-shop me-2 text-health"></i>
+                  Vendor Portal
+                </a>
+              </li>
+
+            {% endif %}
+
+            <li>
+              <hr class="dropdown-divider my-1">
+            </li>
+
+            <li>
+              <a
+                class="dropdown-item account-danger rounded-2 py-2"
+                href="{% url 'delete_account' %}"
+              >
+                <i class="bi bi-person-x me-2"></i>
+                Deactivate Account
+              </a>
+            </li>
+
+            <li>
+              <form
+                action="{% url 'logout' %}"
+                method="post"
+                class="m-0"
+              >
+                {% csrf_token %}
+
+                <button
+                  type="submit"
+                  class="dropdown-item rounded-2 py-2 text-muted border-0 bg-transparent w-100 text-start"
+                >
+                  <i class="bi bi-box-arrow-right me-2"></i>
+                  Logout
+                </button>
+              </form>
+            </li>
+
+                </ul>
+
         </div>
-    </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% else %}
+
+        <a
+            href="{% url 'login' %}"
+            class="btn btn-outline-health btn-md rounded-pill px-3"
+        >
+            Log In
+        </a>
+
+        <a
+            href="{% url 'register' %}"
+            class="btn btn-health btn-md rounded-pill px-3"
+        >
+            Register
+        </a>
+
+        {% endif %}
+
+    </div>
+
+    </div>
+</div>
+
+
+  </nav>
+
+  <main class="container my-auto py-4">
+
+
+{% if messages %}
+
+  <div class="container mb-4">
+
+    {% for message in messages %}
+
+      <div
+        class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm border-0"
+        role="alert"
+      >
+        {{ message }}
+
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="alert"
+          aria-label="Close"
+        ></button>
+      </div>
+
+    {% endfor %}
+
+  </div>
+
+{% endif %}
+
+{% block content %}{% endblock %}
+```
+
+  </main>
+
+  <footer
+    class="bg-dark text-white py-4 mt-auto border-top border-secondary border-opacity-25"
+  >
+    <div class="container text-center">
+      <p class="m-0 text-white-50 small">
+        &copy; 2026 HealthTech. All rights reserved.
+      </p>
+    </div>
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+  ></script>
+
+{% block extra_js %}{% endblock %}
+
 </body>
+
 </html>

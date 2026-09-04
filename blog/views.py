@@ -3,15 +3,19 @@ from django.views.generic import ListView, DetailView, CreateView, UpdateView, D
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.contrib.auth.models import User
 from django.db.models import Q
 from django.utils.text import slugify
-from .models import Post, Comment, Category
+from accounts.notifications import notify_on_commit
+from .models import Post, Comment, Category, Subscriber
 from .forms import PostForm, CommentForm
 
 
 def ensure_default_categories():
-    """Seed default medical categories if none exist in the database."""
     default_categories = [
         "General Health",
         "Cardiology",
@@ -23,6 +27,22 @@ def ensure_default_categories():
     if not Category.objects.exists():
         for cat_name in default_categories:
             Category.objects.create(name=cat_name, slug=slugify(cat_name))
+
+
+@login_required
+def subscribe(request):
+    if request.method == 'POST':
+        email = (request.POST.get('email') or request.user.email).strip().lower()
+        try:
+            validate_email(email)
+            subscriber, created = Subscriber.objects.get_or_create(email=email)
+            if not subscriber.is_active:
+                subscriber.is_active = True
+                subscriber.save(update_fields=['is_active'])
+            messages.success(request, 'You are subscribed to HealthTech articles.')
+        except (ValidationError, ValueError):
+            messages.error(request, 'Please provide a valid email address.')
+    return redirect('blog:post_list')
 
 
 class PostListView(ListView):
@@ -100,8 +120,15 @@ class PostCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.author = self.request.user
+        response = super().form_valid(form)
+        recipients = Subscriber.objects.filter(is_active=True).values_list('email', flat=True)
+        notify_on_commit(
+            f"New HealthTech article: {self.object.title}",
+            f"A new article, '{self.object.title}', has been published on HealthTech.",
+            recipients,
+        )
         messages.success(self.request, "Article published successfully!")
-        return super().form_valid(form)
+        return response
 
 
 class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -149,6 +176,7 @@ def update_post_category(request, pk):
 
 
 @login_required
+@require_POST
 def like_post(request, pk):
     post = get_object_or_404(Post, pk=pk)
     if post.likes.filter(id=request.user.id).exists():
@@ -159,6 +187,7 @@ def like_post(request, pk):
 
 
 @login_required
+@require_POST
 def delete_comment(request, pk):
     comment = get_object_or_404(Comment, pk=pk)
     if request.user == comment.author or request.user == comment.post.author or request.user.is_staff:

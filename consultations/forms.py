@@ -12,9 +12,10 @@ from .models import (
     ConsultationNote, 
     Prescription, 
     PrescriptionItem,
-    Referral
+    Referral,
+    PatientVital
 )
-
+from django.contrib.auth.models import User
 
 class AppointmentForm(forms.ModelForm):
     class Meta:
@@ -52,18 +53,16 @@ class AppointmentForm(forms.ModelForm):
         date = cleaned_data.get('appointment_date')
         time = cleaned_data.get('appointment_time')
 
-        doctor = self.doctor_profile or (self.instance.doctor if self.instance else None)
+        doctor = self.doctor_profile or (self.instance.doctor if self.instance and hasattr(self.instance, 'doctor') else None)
 
-        # 1. Check if doctor is accepting patients currently
         if doctor and not doctor.is_available:
             raise forms.ValidationError("This doctor is currently offline or not accepting new appointments at the moment.")
 
         if date and time:
-            # 2. Enforce professional hospital working hours (8 AM to 5 PM)
             opening_time = datetime.time(8, 0)
             closing_time = datetime.time(17, 0)
             if not (opening_time <= time <= closing_time):
-                raise forms.ValidationError("Appointments can only be scheduled within the standard hospital working hours (8:00 AM to 5:00 PM) and not any other time TAKE NOTE!.")
+                raise forms.ValidationError("Appointments can only be scheduled within the standard hospital working hours (8:00 AM to 5:00 PM).")
 
             now = timezone.now()
             booking_datetime = datetime.datetime.combine(date, time)
@@ -71,11 +70,9 @@ class AppointmentForm(forms.ModelForm):
             if timezone.is_aware(now):
                 booking_datetime = timezone.make_aware(booking_datetime, timezone.get_current_timezone())
 
-            # 3. Prevent past date/time booking
             if booking_datetime < now:
                 raise forms.ValidationError("You cannot schedule an appointment for a past date or time.")
 
-            # 4. Check for double-booking clashes across active statuses including IN_CONSULTATION
             base_qs = Appointment.objects.filter(
                 appointment_date=date,
                 appointment_time=time,
@@ -85,9 +82,9 @@ class AppointmentForm(forms.ModelForm):
                 base_qs = base_qs.exclude(pk=self.instance.pk)
 
             if doctor and base_qs.filter(doctor=doctor).exists():
-                raise forms.ValidationError("Dr. " + str(doctor.user.get_full_name() or doctor.user.username) + " already has a consultation scheduled for this exact time slot. Please choose another time.")
+                raise forms.ValidationError(f"Dr. {doctor.user.get_full_name() or doctor.user.username} already has a consultation scheduled for this exact time slot. Please choose another time.")
 
-            patient = self.patient or (self.instance.patient if self.instance else None)
+            patient = self.patient or (self.instance.patient if self.instance and hasattr(self.instance, 'patient') else None)
             if patient and base_qs.filter(patient=patient).exists():
                 raise forms.ValidationError("You already have another active appointment scheduled at this exact date and time.")
 
@@ -95,7 +92,6 @@ class AppointmentForm(forms.ModelForm):
 
 
 class DoctorBookingForm(forms.ModelForm):
-    """Allows doctors to book direct consultations/follow-ups for patients."""
     patient = forms.ModelChoiceField(
         queryset=None,
         widget=forms.Select(attrs={'class': 'form-select'}),
@@ -112,9 +108,11 @@ class DoctorBookingForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        from django.contrib.auth.models import User
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = User.objects.filter(is_staff=False, is_superuser=False)
+        self.fields['patient'].queryset = User.objects.filter(
+            is_staff=False, 
+            is_superuser=False
+        ).exclude(doctor_profile__isnull=False)
 
 
 class ReferralForm(forms.ModelForm):
@@ -138,7 +136,7 @@ class ReferralForm(forms.ModelForm):
     def doctor_label_formatter(self, obj):
         name = obj.user.get_full_name() or obj.user.username
         specialty_name = obj.speciality.name if obj.speciality else "General Practice"
-        return f"Dr. {name} — {specialty_name}"
+        return f"Dr. {name} (@{obj.user.username}) — {specialty_name}"
 
 
 class PostBookingAttachmentForm(forms.Form):
@@ -183,6 +181,21 @@ class DoctorProfileForm(forms.ModelForm):
             'signature': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
             'bio': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Tell patients about your medical background and practice...'}),
             'is_available': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        }
+
+
+class PatientVitalForm(forms.ModelForm):
+    class Meta:
+        model = PatientVital
+        fields = ['blood_group', 'age', 'weight_kg', 'height_cm', 'blood_pressure', 'temperature_c', 'heart_rate_bpm']
+        widgets = {
+            'blood_group': forms.Select(attrs={'class': 'form-select'}),
+            'age': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'max': '120', 'placeholder': 'e.g., 34'}),
+            'weight_kg': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.1', 'min': '0', 'placeholder': 'e.g., 72.5'}),
+            'height_cm': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.1', 'min': '0', 'placeholder': 'e.g., 175.0'}),
+            'blood_pressure': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., 120/80'}),
+            'temperature_c': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.1', 'placeholder': 'e.g., 36.6'}),
+            'heart_rate_bpm': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'placeholder': 'e.g., 72'}),
         }
 
 

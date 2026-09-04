@@ -1,141 +1,255 @@
-{% extends 'accounts/common.html' %}
-{% load static %}
-
-{% block title %}Referral Management - HealthTech{% endblock %}
-
-{% block content %}
+{% extends 'accounts/common.html' %} {% load static %} {% block title %}Referral
+Management - HealthTech{% endblock %} {% block content %}
 <div class="container py-4">
-    <!-- Breadcrumb -->
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'consultations:doctor_dashboard' %}" class="text-health text-decoration-none">Dashboard</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Referral Management</li>
-        </ol>
-    </nav>
+  <section class="ht-page-hero p-4 mb-4">
+    <span class="badge badge-role mb-2"
+      ><i class="bi bi-arrow-left-right me-1"></i>Clinical coordination</span
+    >
+    <h1 class="h2 mb-1">Referral hub</h1>
+    <p class="text-muted mb-0">
+      Manage specialist handovers and keep patient transitions clear.
+    </p>
+  </section>
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a
+          href="{% url 'consultations:doctor_dashboard' %}"
+          class="text-health text-decoration-none"
+          >Dashboard</a
+        >
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">
+        Referral Management
+      </li>
+    </ol>
+  </nav>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2><i class="bi bi-arrow-left-right text-health me-2"></i>Referral Hub</h2>
-            <p class="text-muted mb-0">Manage incoming specialist handovers and track outgoing patient transfers.</p>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2>
+        <i class="bi bi-arrow-left-right text-health me-2"></i>Referral Hub
+      </h2>
+      <p class="text-muted mb-0">
+        Manage incoming specialist handovers and track outgoing patient
+        transfers.
+      </p>
+    </div>
+  </div>
+
+  <!-- Nav Tabs for Incoming / Outgoing -->
+  <ul
+    class="nav nav-tabs mb-4 border-bottom-0"
+    id="referralTabs"
+    role="tablist"
+  >
+    <li class="nav-item" role="presentation">
+      <button
+        class="nav-link active fw-semibold rounded-pill px-4 py-2 me-2 text-health bg-white border"
+        id="incoming-tab"
+        data-bs-toggle="tab"
+        data-bs-target="#incoming"
+        type="button"
+        role="tab"
+        aria-controls="incoming"
+        aria-selected="true"
+      >
+        <i class="bi bi-inbox-fill me-1"></i> Incoming Referrals
+        <span class="badge bg-health ms-1"
+          >{{ incoming_referrals.count|default:0 }}</span
+        >
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        class="nav-link fw-semibold rounded-pill px-4 py-2 text-secondary bg-light border"
+        id="outgoing-tab"
+        data-bs-toggle="tab"
+        data-bs-target="#outgoing"
+        type="button"
+        role="tab"
+        aria-controls="outgoing"
+        aria-selected="false"
+      >
+        <i class="bi bi-send-fill me-1"></i> Outgoing Referrals
+        <span class="badge bg-secondary ms-1"
+          >{{ outgoing_referrals.count|default:0 }}</span
+        >
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="referralTabsContent">
+    <!-- Incoming Referrals Tab -->
+    <div
+      class="tab-pane fade show active"
+      id="incoming"
+      role="tabpanel"
+      aria-labelledby="incoming-tab"
+    >
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+          {% if incoming_referrals %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Patient</th>
+                  <th>Referring Doctor & Specialty</th>
+                  <th>Clinical Summary</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ref in incoming_referrals %}
+                <tr>
+                  <td>{{ ref.created_at|date:"M d, Y" }}</td>
+                  <td class="fw-semibold text-dark">
+                    {{ ref.patient.get_full_name|default:ref.patient.username }}
+                  </td>
+                  <td>
+                    <div class="fw-medium text-dark">
+                      Dr. {{
+                      ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username
+                      }}
+                    </div>
+                    <div class="small text-muted">
+                      <i class="bi bi-patch-check text-health me-1"></i>{{
+                      ref.referring_doctor.speciality.name|default:"General
+                      Practice" }}
+                    </div>
+                  </td>
+                  <td>
+                    <small
+                      class="text-muted text-truncate d-inline-block"
+                      style="max-width: 250px"
+                      >{{ ref.clinical_summary }}</small
+                    >
+                  </td>
+                  <td>
+                    {% if ref.status == 'PENDING' or ref.status == 'VIEWED' %}
+                    <span
+                      class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3"
+                      >Received / Acknowledged</span
+                    >
+                    {% else %}
+                    <span class="badge bg-warning text-dark rounded-pill px-3"
+                      >Pending Review</span
+                    >
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <a
+                      href="{% url 'consultations:doctor_book_appointment' %}"
+                      class="btn btn-sm btn-outline-secondary border-health text-health rounded-pill px-3"
+                    >
+                      <i class="bi bi-calendar-plus me-1"></i> Schedule Consult
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="ht-empty">
+            <i class="bi bi-inbox"></i>
+            <p class="text-muted">No incoming referrals found.</p>
+          </div>
+          {% endif %}
         </div>
+      </div>
     </div>
 
-    <!-- Nav Tabs for Incoming / Outgoing -->
-    <ul class="nav nav-tabs mb-4 border-bottom-0" id="referralTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-semibold rounded-pill px-4 py-2 me-2 text-health bg-white border" id="incoming-tab" data-bs-toggle="tab" data-bs-target="#incoming" type="button" role="tab" aria-controls="incoming" aria-selected="true">
-                <i class="bi bi-inbox-fill me-1"></i> Incoming Referrals <span class="badge bg-health ms-1">{{ incoming_referrals.count|default:0 }}</span>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-semibold rounded-pill px-4 py-2 text-secondary bg-light border" id="outgoing-tab" data-bs-toggle="tab" data-bs-target="#outgoing" type="button" role="tab" aria-controls="outgoing" aria-selected="false">
-                <i class="bi bi-send-fill me-1"></i> Outgoing Referrals <span class="badge bg-secondary ms-1">{{ outgoing_referrals.count|default:0 }}</span>
-            </button>
-        </li>
-    </ul>
-
-    <div class="tab-content" id="referralTabsContent">
-        <!-- Incoming Referrals Tab -->
-        <div class="tab-pane fade show active" id="incoming" role="tabpanel" aria-labelledby="incoming-tab">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    {% if incoming_referrals %}
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Patient</th>
-                                        <th>Referring Doctor & Specialty</th>
-                                        <th>Clinical Summary</th>
-                                        <th>Status</th>
-                                        <th class="text-end">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for ref in incoming_referrals %}
-                                    <tr>
-                                        <td>{{ ref.created_at|date:"M d, Y" }}</td>
-                                        <td class="fw-semibold text-dark">{{ ref.patient.get_full_name|default:ref.patient.username }}</td>
-                                        <td>
-                                            <div class="fw-medium text-dark">Dr. {{ ref.referring_doctor.user.get_full_name|default:ref.referring_doctor.user.username }}</div>
-                                            <div class="small text-muted"><i class="bi bi-patch-check text-health me-1"></i>{{ ref.referring_doctor.speciality.name|default:"General Practice" }}</div>
-                                        </td>
-                                        <td><small class="text-muted text-truncate d-inline-block" style="max-width: 250px;">{{ ref.clinical_summary }}</small></td>
-                                        <td>
-                                            {% if ref.status == 'PENDING' %}
-                                                <span class="badge bg-warning text-dark rounded-pill px-3">Pending Review</span>
-                                            {% else %}
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Viewed / Acknowledged</span>
-                                            {% endif %}
-                                        </td>
-                                        <td class="text-end">
-                                            <a href="{% url 'consultations:doctor_book_appointment' %}" class="btn btn-sm btn-outline-secondary border-health text-health rounded-pill px-3">
-                                                <i class="bi bi-calendar-plus me-1"></i> Schedule Consult
-                                            </a>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
+    <!-- Outgoing Referrals Tab -->
+    <div
+      class="tab-pane fade"
+      id="outgoing"
+      role="tabpanel"
+      aria-labelledby="outgoing-tab"
+    >
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+          {% if outgoing_referrals %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Patient</th>
+                  <th>Target Specialist & Specialty</th>
+                  <th>Summary Notes</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ref in outgoing_referrals %}
+                <tr>
+                  <td>{{ ref.created_at|date:"M d, Y" }}</td>
+                  <td class="fw-semibold text-dark">
+                    {{ ref.patient.get_full_name|default:ref.patient.username }}
+                  </td>
+                  <td>
+                    <div class="fw-medium text-dark">
+                      Dr. {{
+                      ref.target_doctor.user.get_full_name|default:ref.target_doctor.user.username
+                      }}
+                    </div>
+                    <div class="small text-health fw-semibold">
+                      <i class="bi bi-award me-1"></i>{{
+                      ref.target_doctor.speciality.name|default:"Specialist
+                      Care" }}
+                    </div>
+                  </td>
+                  <td>
+                    <small
+                      class="text-muted text-truncate d-inline-block"
+                      style="max-width: 250px"
+                      >{{ ref.clinical_summary }}</small
+                    >
+                  </td>
+                  <td>
+                    {% if ref.status == 'PENDING' %}
+                    <span class="badge bg-secondary rounded-pill px-3"
+                      >Unread</span
+                    >
+                    {% elif ref.status == 'VIEWED' %}
+                    <span class="badge bg-info text-dark rounded-pill px-3"
+                      >Viewed</span
+                    >
+                    {% elif ref.status == 'ACCEPTED' %}
+                    <span class="badge bg-success rounded-pill px-3 text-white"
+                      >Accepted</span
+                    >
+                    {% elif ref.status == 'DECLINED' %}
+                    <span class="badge bg-danger rounded-pill px-3 text-white"
+                      >Declined</span
+                    >
                     {% else %}
-                        <div class="text-center py-5">
-                            <i class="bi bi-inbox fs-1 text-muted mb-3 d-block"></i>
-                            <p class="text-muted">No incoming referrals found.</p>
-                        </div>
+                    <span class="badge bg-light text-dark rounded-pill px-3"
+                      >{{ ref.get_status_display }}</span
+                    >
                     {% endif %}
-                </div>
-            </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="ht-empty">
+            <i class="bi bi-send"></i>
+            <p class="text-muted">
+              You have not sent any patient referrals yet.
+            </p>
+          </div>
+          {% endif %}
         </div>
-
-        <!-- Outgoing Referrals Tab -->
-        <div class="tab-pane fade" id="outgoing" role="tabpanel" aria-labelledby="outgoing-tab">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    {% if outgoing_referrals %}
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Patient</th>
-                                        <th>Target Specialist & Specialty</th>
-                                        <th>Summary Notes</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for ref in outgoing_referrals %}
-                                    <tr>
-                                        <td>{{ ref.created_at|date:"M d, Y" }}</td>
-                                        <td class="fw-semibold text-dark">{{ ref.patient.get_full_name|default:ref.patient.username }}</td>
-                                        <td>
-                                            <div class="fw-medium text-dark">Dr. {{ ref.target_doctor.user.get_full_name|default:ref.target_doctor.user.username }}</div>
-                                            <div class="small text-health fw-semibold"><i class="bi bi-award me-1"></i>{{ ref.target_doctor.speciality.name|default:"Specialist Care" }}</div>
-                                        </td>
-                                        <td><small class="text-muted text-truncate d-inline-block" style="max-width: 250px;">{{ ref.clinical_summary }}</small></td>
-                                        <td>
-                                            {% if ref.status == 'PENDING' %}
-                                                <span class="badge bg-secondary rounded-pill px-3">Referral Sent (Unread)</span>
-                                            {% else %}
-                                                <span class="badge bg-health rounded-pill px-3 text-white">Seen by Specialist</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    {% else %}
-                        <div class="text-center py-5">
-                            <i class="bi bi-send fs-1 text-muted mb-3 d-block"></i>
-                            <p class="text-muted">You have not sent any patient referrals yet.</p>
-                        </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
+  </div>
 </div>
 {% endblock %}

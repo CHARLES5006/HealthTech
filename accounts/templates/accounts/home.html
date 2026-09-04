@@ -1,16 +1,932 @@
 {% extends 'accounts/common.html' %}
-
-{% block title %}HealthTech - Home{% endblock %}
-
+{% block title %}HealthTech - Home{% endblock %} 
 {% block content %}
-<div class="text-center py-5">
-    <div class="card p-5 shadow-sm border-0 bg-white">
-        <h1 class="text-dark mb-3">Welcome to HealthTech!</h1>
-        <p class="lead text-secondary mb-4">Bootstrap and your custom navigation layout are running seamlessly.</p>
-        <div>
-            <a href="#" class="btn btn-health btn-lg mx-2">Get Started</a>
-            <a href="#" class="btn btn-outline-health btn-lg mx-2">Learn More</a>
-        </div>
-    </div>
+<style>
+  :root {
+    --ht-primary: #0e6259;
+    --ht-primary-light: #14796e;
+    --ht-sage: #e2ede9;
+    --ht-bg-warm: #fcfbf9;
+    --ht-off-white: #f4f7f6;
+    --ht-accent: #3b82f6;
+    --ht-text-main: #1e293b;
+    --ht-text-muted: #64748b;
+    --ht-border: rgba(14, 98, 89, 0.12);
+  }
+
+  /* Base & Smooth Scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--ht-bg-warm);
+    color: var(--ht-text-main);
+    overflow-x: hidden;
+  }
+
+  /* Ambient CSS Background Blobs (No JavaScript) */
+  .ambient-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .ambient-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  .blob-1 {
+    width: 450px;
+    height: 450px;
+    background: rgba(226, 237, 233, 0.8);
+    top: -100px;
+    left: -100px;
+    animation: blobMorph1 28s infinite;
+  }
+
+  .blob-2 {
+    width: 500px;
+    height: 500px;
+    background: rgba(231, 246, 242, 0.7);
+    top: 40%;
+    right: -150px;
+    animation: blobMorph2 32s infinite;
+  }
+
+  .blob-3 {
+    width: 400px;
+    height: 400px;
+    background: rgba(238, 245, 251, 0.6);
+    bottom: 10%;
+    left: 10%;
+    animation: blobMorph1 25s infinite reverse;
+  }
+
+  @keyframes blobMorph1 {
+    0% {
+      transform: translate(0px, 0px) scale(1) rotate(0deg);
+      border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    }
+    50% {
+      transform: translate(80px, 60px) scale(1.1) rotate(45deg);
+      border-radius: 30% 60% 70% 40% / 50% 60% 30% 50%;
+    }
+    100% {
+      transform: translate(-40px, 100px) scale(0.9) rotate(90deg);
+      border-radius: 50% 50% 40% 60% / 40% 70% 30% 60%;
+    }
+  }
+
+  @keyframes blobMorph2 {
+    0% {
+      transform: translate(0px, 0px) scale(1) rotate(0deg);
+      border-radius: 40% 60% 60% 40% / 70% 30% 50% 50%;
+    }
+    50% {
+      transform: translate(-90px, -70px) scale(1.15) rotate(-30deg);
+      border-radius: 60% 40% 40% 60% / 30% 70% 50% 70%;
+    }
+    100% {
+      transform: translate(50px, -40px) scale(0.95) rotate(-60deg);
+      border-radius: 50% 50% 60% 40% / 50% 50% 40% 60%;
+    }
+  }
+
+  /* Content Wrapper to stay above background blobs */
+  .page-content-wrapper {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Refined Hero Carousel */
+  .hero-carousel-wrapper {
+    border-radius: 1.5rem;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(14, 98, 89, 0.06);
+    border: 1px solid var(--ht-border);
+  }
+
+  .hero-carousel-item {
+    min-height: 520px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+  }
+
+  .hero-overlay {
+    background: linear-gradient(
+      90deg,
+      rgba(252, 251, 249, 0.96) 0%,
+      rgba(252, 251, 249, 0.88) 55%,
+      rgba(252, 251, 249, 0.45) 100%
+    );
+    padding: 60px 50px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  @media (max-width: 991px) {
+    .hero-overlay {
+      background: rgba(252, 251, 249, 0.95);
+      padding: 35px 25px;
+    }
+    .hero-carousel-item {
+      min-height: 460px;
+    }
+  }
+
+  .carousel-indicators [data-bs-target] {
+    background-color: var(--ht-primary);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: none;
+    margin: 0 5px;
+    transition: width 0.3s ease;
+  }
+
+  .carousel-indicators .active {
+    width: 28px;
+    border-radius: 5px;
+  }
+
+  /* Premium Cards */
+  .ht-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 32px;
+    border: 1px solid var(--ht-border);
+    transition:
+      transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 0.35s ease;
+    height: 100%;
+    position: relative;
+  }
+
+  .ht-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 32px rgba(14, 98, 89, 0.08);
+    border-color: rgba(14, 98, 89, 0.3);
+  }
+
+  .ht-card-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--ht-sage);
+    color: var(--ht-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    font-size: 1.75rem;
+    margin-bottom: 24px;
+    transition:
+      transform 0.3s ease,
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .ht-card:hover .ht-card-icon {
+    transform: scale(1.05);
+    background: var(--ht-primary);
+    color: #ffffff;
+  }
+
+  /* Entrance & Reveal Animations */
+  .fade-up-reveal {
+    animation: fadeUpReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes fadeUpReveal {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Professional Ambulance Animation Scene */
+  .ambulance-scene-wrapper {
+    background: linear-gradient(180deg, #f4f7f6 0%, #eef3f1 100%);
+    border-radius: 1.5rem;
+    border: 1px solid var(--ht-border);
+    overflow: hidden;
+    position: relative;
+    padding: 50px 30px;
+  }
+
+  .ambulance-track {
+    position: relative;
+    height: 140px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .hospital-skyline-bg {
+    position: absolute;
+    bottom: 25px;
+    left: 0;
+    width: 100%;
+    height: 80px;
+    opacity: 0.15;
+    background-image: repeating-linear-gradient(
+      90deg,
+      #0e6259,
+      #0e6259 40px,
+      transparent 40px,
+      transparent 70px
+    );
+  }
+
+  .road-surface {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 25px;
+    background: #cbd5e1;
+    border-top: 3px dashed #94a3b8;
+  }
+
+  .moving-ambulance {
+    position: absolute;
+    bottom: 12px;
+    left: -160px;
+    width: 140px;
+    animation: driveForward 18s linear infinite;
+    z-index: 2;
+  }
+
+  @keyframes driveForward {
+    0% {
+      left: -160px;
+    }
+    100% {
+      left: 102%;
+    }
+  }
+
+  /* Respect reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    .ambient-blob,
+    .moving-ambulance,
+    .fade-up-reveal {
+      animation: none !important;
+      opacity: 0.2 !important;
+    }
+    .ht-card:hover {
+      transform: none !important;
+    }
+  }
+</style>
+
+<!-- Ambient Background Animation Container (Pure CSS Blobs) -->
+<div class="ambient-container">
+  <div class="ambient-blob blob-1"></div>
+  <div class="ambient-blob blob-2"></div>
+  <div class="ambient-blob blob-3"></div>
 </div>
+
+<div class="page-content-wrapper">
+  <!-- Hero Section with Refined Carousel -->
+  <section class="mb-5 fade-up-reveal">
+    <div class="hero-carousel-wrapper">
+      <div
+        id="healthTechHeroCarousel"
+        class="carousel slide"
+        data-bs-ride="carousel"
+        data-bs-interval="6000"
+      >
+        <div class="carousel-indicators">
+          <button
+            type="button"
+            data-bs-target="#healthTechHeroCarousel"
+            data-bs-slide-to="0"
+            class="active"
+            aria-current="true"
+            aria-label="Slide 1"
+          ></button>
+          <button
+            type="button"
+            data-bs-target="#healthTechHeroCarousel"
+            data-bs-slide-to="1"
+            aria-label="Slide 2"
+          ></button>
+          <button
+            type="button"
+            data-bs-target="#healthTechHeroCarousel"
+            data-bs-slide-to="2"
+            aria-label="Slide 3"
+          ></button>
+        </div>
+
+        <div class="carousel-inner">
+          <!-- Slide 1: Virtual Consultations & Care -->
+          <div
+            class="carousel-item active hero-carousel-item"
+            style="
+              background-image: url(&quot;https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1600&q=80&quot;);
+            "
+          >
+            <div class="hero-overlay">
+              <div class="row w-100 align-items-center m-0">
+                <div class="col-lg-8">
+                  <span
+                    class="badge bg-white text-dark shadow-sm px-3 py-2 rounded-pill mb-3 fw-semibold border"
+                  >
+                    <i class="bi bi-shield-fill-check text-success me-1"></i>
+                    Connected Care Workspace
+                  </span>
+                  <h1
+                    class="display-5 fw-bold mb-3 text-dark"
+                    style="letter-spacing: -0.02em"
+                  >
+                    Healthcare that keeps up with
+                    <span style="color: var(--ht-primary)">real life.</span>
+                  </h1>
+                  <p class="lead text-secondary mb-4" style="max-width: 620px">
+                    Book trusted doctors instantly, meet securely online, keep
+                    your complete clinical history together, and get
+                    prescriptions fulfilled in one seamless workspace.
+                  </p>
+                  <div class="d-flex flex-wrap gap-3">
+                    {% if user.is_authenticated %}
+                    <a
+                      href="{% url 'dashboard' %}"
+                      class="btn btn-health btn-lg rounded-pill px-4 shadow-sm"
+                      style="background-color: var(--ht-primary); color: #fff"
+                    >
+                      <i class="bi bi-grid-1x2-fill me-2"></i>Open dashboard
+                    </a>
+                    <a
+                      href="{% url 'consultations:doctor_directory' %}"
+                      class="btn btn-outline-health btn-lg rounded-pill px-4 bg-white border"
+                    >
+                      <i class="bi bi-calendar2-plus me-2"></i>Find a doctor
+                    </a>
+                    {% else %}
+                    <a
+                      href="{% url 'register' %}"
+                      class="btn btn-health btn-lg rounded-pill px-4 shadow-sm"
+                      style="background-color: var(--ht-primary); color: #fff"
+                    >
+                      <i class="bi bi-person-plus-fill me-2"></i>Create your
+                      account
+                    </a>
+                    <a
+                      href="{% url 'login' %}"
+                      class="btn btn-outline-health btn-lg rounded-pill px-4 bg-white border"
+                    >
+                      <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+                    </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 2: Pharmacy Fulfillment Workflow -->
+          <div
+            class="carousel-item hero-carousel-item"
+            style="
+              background-image: url(&quot;https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1600&q=80&quot;);
+            "
+          >
+            <div class="hero-overlay">
+              <div class="row w-100 align-items-center m-0">
+                <div class="col-lg-8">
+                  <span
+                    class="badge bg-white text-dark shadow-sm px-3 py-2 rounded-pill mb-3 fw-semibold border"
+                  >
+                    <i class="bi bi-capsule text-success me-1"></i> Integrated
+                    Pharmacy
+                  </span>
+                  <h1
+                    class="display-5 fw-bold mb-3 text-dark"
+                    style="letter-spacing: -0.02em"
+                  >
+                    Medicine without the
+                    <span style="color: var(--ht-primary)">runaround.</span>
+                  </h1>
+                  <p class="lead text-secondary mb-4" style="max-width: 620px">
+                    Route eligible prescriptions directly from your digital
+                    consultation straight to verified pharmacy vendors for rapid
+                    local fulfillment.
+                  </p>
+                  <div class="d-flex flex-wrap gap-3">
+                    <a
+                      href="{% url 'consultations:doctor_directory' %}"
+                      class="btn btn-health btn-lg rounded-pill px-4 shadow-sm"
+                      style="background-color: var(--ht-primary); color: #fff"
+                    >
+                      <i class="bi bi-prescription2 me-2"></i>Consult & Get
+                      Prescribed
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 3: Secure Health Records & Vitals -->
+          <div
+            class="carousel-item hero-carousel-item"
+            style="
+              background-image: url(&quot;https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=1600&q=80&quot;);
+            "
+          >
+            <div class="hero-overlay">
+              <div class="row w-100 align-items-center m-0">
+                <div class="col-lg-8">
+                  <span
+                    class="badge bg-white text-dark shadow-sm px-3 py-2 rounded-pill mb-3 fw-semibold border"
+                  >
+                    <i class="bi bi-shield-fill-check text-primary me-1"></i>
+                    Private & Encrypted
+                  </span>
+                  <h1
+                    class="display-5 fw-bold mb-3 text-dark"
+                    style="letter-spacing: -0.02em"
+                  >
+                    Your medical history,
+                    <span style="color: var(--ht-primary)"
+                      >always synchronized.</span
+                    >
+                  </h1>
+                  <p class="lead text-secondary mb-4" style="max-width: 620px">
+                    Track appointments, record health vitals, review clinician
+                    notes, and manage your family healthcare timeline under
+                    strict security.
+                  </p>
+                  <div class="d-flex flex-wrap gap-3">
+                    {% if user.is_authenticated %}
+                    <a
+                      href="{% url 'dashboard' %}"
+                      class="btn btn-health btn-lg rounded-pill px-4 shadow-sm"
+                      style="background-color: var(--ht-primary); color: #fff"
+                    >
+                      <i class="bi bi-journal-medical me-2"></i>View Health
+                      Records
+                    </a>
+                    {% else %}
+                    <a
+                      href="{% url 'register' %}"
+                      class="btn btn-health btn-lg rounded-pill px-4 shadow-sm"
+                      style="background-color: var(--ht-primary); color: #fff"
+                    >
+                      <i class="bi bi-person-plus-fill me-2"></i>Join HealthTech
+                      Securely
+                    </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carousel Navigation Controls -->
+        <button
+          class="carousel-control-prev"
+          type="button"
+          data-bs-target="#healthTechHeroCarousel"
+          data-bs-slide="prev"
+        >
+          <span
+            class="carousel-control-prev-icon bg-dark rounded-circle p-3 shadow"
+            aria-hidden="true"
+          ></span>
+          <span class="visually-hidden">Previous</span>
+        </button>
+        <button
+          class="carousel-control-next"
+          type="button"
+          data-bs-target="#healthTechHeroCarousel"
+          data-bs-slide="next"
+        >
+          <span
+            class="carousel-control-next-icon bg-dark rounded-circle p-3 shadow"
+            aria-hidden="true"
+          ></span>
+          <span class="visually-hidden">Next</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Features / Capabilities Grid Section -->
+  <section class="container mb-5 py-3">
+    <div class="text-center mb-5">
+      <span
+        class="text-uppercase fw-bold small tracking-wider px-3 py-1 rounded-pill bg-white border text-primary"
+        style="color: var(--ht-primary) !important"
+        >Core Capabilities</span
+      >
+      <h2 class="fw-bold display-6 mt-2 text-dark">
+        Built For Comprehensive Care Workflows
+      </h2>
+      <p class="text-secondary mx-auto" style="max-width: 600px">
+        Everything you need to manage wellness, specialist consultations, and
+        treatments in one calm workspace.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <!-- Feature Card 1 -->
+      <div class="col-md-4">
+        <div class="ht-card">
+          <div class="ht-card-icon">
+            <i class="bi bi-calendar-check"></i>
+          </div>
+          <h3 class="h5 fw-bold text-dark mb-3">Appointments with Context</h3>
+          <p class="text-muted small mb-4">
+            Share your ongoing symptoms, upload diagnostic files, and brief your
+            specialist before you enter the virtual room.
+          </p>
+          <a
+            href="{% url 'consultations:doctor_directory' %}"
+            class="text-decoration-none fw-bold small d-flex align-items-center gap-1"
+            style="color: var(--ht-primary)"
+          >
+            Find a doctor <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Feature Card 2 -->
+      <div class="col-md-4">
+        <div class="ht-card">
+          <div class="ht-card-icon">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <h3 class="h5 fw-bold text-dark mb-3">Care You Can Follow</h3>
+          <p class="text-muted small mb-4">
+            Maintain full visibility with real-time tracking of treatment
+            statuses, active prescriptions, and recorded vital metrics.
+          </p>
+          <a
+            href="{% url 'dashboard' %}"
+            class="text-decoration-none fw-bold small d-flex align-items-center gap-1"
+            style="color: var(--ht-primary)"
+          >
+            Open workspace <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Feature Card 3 -->
+      <div class="col-md-4">
+        <div class="ht-card">
+          <div class="ht-card-icon">
+            <i class="bi bi-shop"></i>
+          </div>
+          <h3 class="h5 fw-bold text-dark mb-3">Medicine Without Runaround</h3>
+          <p class="text-muted small mb-4">
+            Route eligible digital prescriptions straight into our integrated
+            pharmacy inventory fulfillment workflow.
+          </p>
+          <a
+            href="{% url 'dashboard' %}"
+            class="text-decoration-none fw-bold small d-flex align-items-center gap-1"
+            style="color: var(--ht-primary)"
+          >
+            Explore pharmacy <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Editorial About Us Section -->
+  <section class="container mb-5 py-4">
+    <div
+      class="row align-items-center g-5 bg-white rounded-4 p-4 p-lg-5 border shadow-sm"
+    >
+      <div class="col-lg-6">
+        <span
+          class="text-uppercase fw-bold small text-primary mb-2 d-block"
+          style="color: var(--ht-primary) !important"
+          >About HealthTech</span
+        >
+        <h2 class="fw-bold display-6 mb-3 text-dark">
+          Designed for human connection and clinical precision.
+        </h2>
+        <p class="text-secondary mb-4">
+          Healthcare shouldn't feel fragmented. We built HealthTech to bridge
+          the gap between patients, verified specialists, and pharmacies. Every
+          consultation, health record, and prescription flows securely through a
+          unified digital environment.
+        </p>
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-check-circle-fill text-success"></i>
+              <span class="fw-semibold text-dark small"
+                >Verified Specialist Doctors</span
+              >
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-check-circle-fill text-success"></i>
+              <span class="fw-semibold text-dark small"
+                >Encrypted Medical Vitals</span
+              >
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-check-circle-fill text-success"></i>
+              <span class="fw-semibold text-dark small"
+                >Seamless Pharmacy Workflow</span
+              >
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-check-circle-fill text-success"></i>
+              <span class="fw-semibold text-dark small"
+                >Real-Time Treatment Tracking</span
+              >
+            </div>
+          </div>
+        </div>
+        {% if user.is_authenticated %}
+        <a
+          href="{% url 'dashboard' %}"
+          class="btn btn-health rounded-pill px-4 py-2"
+          style="background-color: var(--ht-primary); color: #fff"
+        >
+          Access Your Portal <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+        {% else %}
+        <a
+          href="{% url 'register' %}"
+          class="btn btn-health rounded-pill px-4 py-2"
+          style="background-color: var(--ht-primary); color: #fff"
+        >
+          Get Started Today <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+        {% endif %}
+      </div>
+      <div class="col-lg-6">
+        <div class="position-relative overflow-hidden rounded-4 shadow-sm">
+          <img
+            src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=1000&q=80"
+            alt="Clinical Consultation"
+            class="img-fluid rounded-4 object-fit-cover w-100"
+            style="height: 380px"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works / Simple Workflow Section -->
+  <section class="container mb-5 py-3">
+    <div class="text-center mb-5">
+      <span
+        class="text-uppercase fw-bold small tracking-wider px-3 py-1 rounded-pill bg-white border text-primary"
+        style="color: var(--ht-primary) !important"
+        >Simple Patient Journey</span
+      >
+      <h2 class="fw-bold display-6 mt-2 text-dark">
+        How Care Flows on HealthTech
+      </h2>
+      <p class="text-secondary mx-auto" style="max-width: 580px">
+        A transparent, step-by-step path from your initial sign-up to complete
+        health management.
+      </p>
+    </div>
+
+    <div class="row g-4 text-center">
+      <div class="col-md-3">
+        <div class="ht-card p-4">
+          <div
+            class="badge rounded-circle bg-light text-primary fw-bold fs-5 p-3 mb-3 border"
+            style="color: var(--ht-primary) !important"
+          >
+            01
+          </div>
+          <h4 class="h6 fw-bold text-dark mb-2">Create Account</h4>
+          <p class="text-muted small mb-0">
+            Register securely as a patient or vendor in seconds with email
+            verification.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="ht-card p-4">
+          <div
+            class="badge rounded-circle bg-light text-primary fw-bold fs-5 p-3 mb-3 border"
+            style="color: var(--ht-primary) !important"
+          >
+            02
+          </div>
+          <h4 class="h6 fw-bold text-dark mb-2">Find & Book Care</h4>
+          <p class="text-muted small mb-0">
+            Browse the doctor directory and schedule virtual appointments with
+            context.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="ht-card p-4">
+          <div
+            class="badge rounded-circle bg-light text-primary fw-bold fs-5 p-3 mb-3 border"
+            style="color: var(--ht-primary) !important"
+          >
+            03
+          </div>
+          <h4 class="h6 fw-bold text-dark mb-2">Consult Securely</h4>
+          <p class="text-muted small mb-0">
+            Meet your specialist online, receive digital prescriptions and
+            clinician notes.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="ht-card p-4">
+          <div
+            class="badge rounded-circle bg-light text-primary fw-bold fs-5 p-3 mb-3 border"
+            style="color: var(--ht-primary) !important"
+          >
+            04
+          </div>
+          <h4 class="h6 fw-bold text-dark mb-2">Manage & Fulfill</h4>
+          <p class="text-muted small mb-0">
+            Send prescriptions to pharmacy vendors and track your ongoing health
+            history.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Professional Ambulance Animation Scene Section -->
+  <section class="container mb-5">
+    <div class="ambulance-scene-wrapper">
+      <div class="row align-items-center mb-3">
+        <div class="col-md-8">
+          <h3 class="h5 fw-bold text-dark mb-1">
+            <i class="bi bi-heart-pulse text-danger me-2"></i>Reliable Health
+            Support When You Need It
+          </h3>
+          <p class="text-muted small mb-0">
+            Ensuring swift connection between patient appointments, emergency
+            clinical workflows, and pharmacy fulfillment.
+          </p>
+        </div>
+      </div>
+      <div class="ambulance-track">
+        <div class="hospital-skyline-bg"></div>
+        <!-- Polished SVG Ambulance Graphic moving forward smoothly -->
+        <div class="moving-ambulance">
+          <svg
+            viewBox="0 0 240 110"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <!-- Ambulance Body Shadow -->
+            <ellipse
+              cx="120"
+              cy="102"
+              rx="100"
+              ry="5"
+              fill="rgba(0,0,0,0.15)"
+            />
+            <!-- Main Cabin & Chassis -->
+            <rect
+              x="15"
+              y="35"
+              width="165"
+              height="55"
+              rx="10"
+              fill="#ffffff"
+              stroke="#cbd5e1"
+              stroke-width="2"
+            />
+            <path
+              d="M140 35H180C193.255 35 204 45.7452 204 59V90H140V35Z"
+              fill="#f1f5f9"
+              stroke="#cbd5e1"
+              stroke-width="2"
+            />
+            <!-- Cabin Window Front -->
+            <path
+              d="M145 42H185C191.627 42 197 47.3726 197 54V83H145V42Z"
+              fill="#e2e8f0"
+            />
+            <!-- Patient Area Window -->
+            <rect x="30" y="42" width="45" height="30" rx="4" fill="#e2e8f0" />
+            <rect x="85" y="42" width="45" height="30" rx="4" fill="#e2e8f0" />
+            <!-- Red Medical Cross Accent -->
+            <path
+              d="M55 50H65V54H69V62H65V66H55V62H51V54H55V50Z"
+              fill="#ef4444"
+            />
+            <!-- Emergency Light Bar -->
+            <rect x="105" y="24" width="22" height="8" rx="3" fill="#3b82f6" />
+            <rect x="135" y="24" width="22" height="8" rx="3" fill="#ef4444" />
+            <circle cx="116" cy="28" r="2" fill="#ffffff" />
+            <circle cx="146" cy="28" r="2" fill="#ffffff" />
+            <!-- Wheels -->
+            <circle
+              cx="55"
+              cy="90"
+              r="14"
+              fill="#1e293b"
+              stroke="#ffffff"
+              stroke-width="3"
+            />
+            <circle cx="55" cy="90" r="5" fill="#94a3b8" />
+            <circle
+              cx="165"
+              cy="90"
+              r="14"
+              fill="#1e293b"
+              stroke="#ffffff"
+              stroke-width="3"
+            />
+            <circle cx="165" cy="90" r="5" fill="#94a3b8" />
+            <!-- Headlights -->
+            <rect x="202" y="65" width="4" height="10" rx="2" fill="#f59e0b" />
+          </svg>
+        </div>
+        <div class="road-surface"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final Clean Call to Action Section -->
+  <section class="container mb-5">
+    <div
+      class="rounded-4 p-5 text-center text-white position-relative overflow-hidden shadow"
+      style="background: linear-gradient(135deg, #0e6259 0%, #0b4e47 100%)"
+    >
+      <div
+        class="position-relative z-1 py-3"
+        style="max-width: 650px; margin: 0 auto"
+      >
+        <h2 class="display-6 fw-bold mb-3">
+          Ready to experience connected healthcare?
+        </h2>
+        <p class="lead text-white-50 mb-4 fs-6">
+          Join HealthTech today to manage your consultations, digital
+          prescriptions, and health records securely in one place.
+        </p>
+        <div class="d-flex justify-content-center flex-wrap gap-3">
+          {% if user.is_authenticated %}
+          <a
+            href="{% url 'dashboard' %}"
+            class="btn btn-light btn-lg rounded-pill px-4 text-dark fw-bold shadow-sm"
+          >
+            <i class="bi bi-grid-1x2-fill me-2 text-primary"></i>Go to Dashboard
+          </a>
+          <a
+            href="{% url 'consultations:doctor_directory' %}"
+            class="btn btn-outline-light btn-lg rounded-pill px-4"
+          >
+            <i class="bi bi-calendar2-plus me-2"></i>Find Doctors
+          </a>
+          {% else %}
+          <a
+            href="{% url 'register' %}"
+            class="btn btn-light btn-lg rounded-pill px-4 text-dark fw-bold shadow-sm"
+          >
+            <i class="bi bi-person-plus-fill me-2 text-primary"></i>Create Free
+            Account
+          </a>
+          <a
+            href="{% url 'login' %}"
+            class="btn btn-outline-light btn-lg rounded-pill px-4"
+          >
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In Now
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
 {% endblock %}

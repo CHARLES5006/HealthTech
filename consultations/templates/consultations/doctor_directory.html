@@ -3,77 +3,202 @@
 {% block title %}Doctor Directory - HealthTech{% endblock %}
 
 {% block content %}
+
 <div class="container py-4">
-    <!-- Header with Search -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-        <div>
-            <h2 class="fw-bold mb-1">Find a Specialist</h2>
-            <p class="text-muted mb-0">Browse verified healthcare professionals and book your appointment.</p>
-        </div>
-        <form method="get" action="{% url 'consultations:doctor_directory' %}" class="d-flex gap-2" style="max-width: 420px; width: 100%;">
-            <div class="input-group">
-                <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3">
-                    <i class="bi bi-search text-muted"></i>
-                </span>
-                <!-- FIXED: Replaced unsafe request.GET lookup with the 'search' context variable -->
-                <input type="text" name="search" class="form-control border-start-0 rounded-end-pill py-2" placeholder="Search by name or specialty..." value="{{ search }}">
-            </div>
-            <button type="submit" class="btn btn-health rounded-pill px-4">Search</button>
-        </form>
-    </div>
 
-    <!-- Doctor Grid -->
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        {% for doctor in doctors %}
-            <div class="col">
-                <div class="card card-hover h-100 border-0 shadow-sm rounded-4 overflow-hidden bg-white">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <div class="d-flex align-items-center mb-3">
-                            {% if doctor.profile_picture %}
-                                <img src="{{ doctor.profile_picture.url }}" alt="Dr. {{ doctor.user.get_full_name }}" class="rounded-circle object-fit-cover me-3" style="width: 64px; height: 64px;">
-                            {% elif doctor.user.profile.profile_picture %}
-                                <img src="{{ doctor.user.profile.profile_picture.url }}" alt="Dr. {{ doctor.user.get_full_name }}" class="rounded-circle object-fit-cover me-3" style="width: 64px; height: 64px;">
-                            {% else %}
-                                <div class="rounded-circle bg-health text-white fw-bold d-flex align-items-center justify-content-center me-3 fs-4" style="width: 64px; height: 64px;">
-                                    {{ doctor.user.first_name|slice:":1"|default:"D" }}
-                                </div>
-                            {% endif %}
-                            <div>
-                                <h5 class="fw-bold mb-1">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</h5>
-                                <span class="badge bg-light text-dark border rounded-pill px-2 py-1">
-                                    {{ doctor.speciality.name|default:"General Physician" }}
-                                </span>
-                            </div>
-                        </div>
+{# Page Hero #}
 
-                        <p class="text-muted small mb-3 flex-grow-1">
-                            {{ doctor.bio|default:"Dedicated medical practitioner committed to providing comprehensive healthcare and personalized treatment plans."|truncatewords:22 }}
-                        </p>
+  <section class="ht-page-hero p-4 p-lg-5 mb-4">
+    <span class="badge badge-role mb-3">
+      <i class="bi bi-heart-pulse me-1"></i>
+      Care discovery
+    </span>
 
-                        <div class="border-top pt-3 mt-auto">
-                            <div class="d-flex justify-content-between text-muted small mb-3">
-                                <span><i class="bi bi-briefcase me-1 text-health"></i> {{ doctor.years_of_experience|default:"5+" }} Yrs Exp.</span>
-                                <span class="fw-semibold text-dark"><i class="bi bi-tag me-1 text-success"></i> ${{ doctor.consultation_fee|default:"50" }}</span>
-                            </div>
-                            <a href="{% url 'consultations:book_appointment' doctor.id %}" class="btn btn-outline-health w-100 rounded-pill">
-                                Book Appointment
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        {% empty %}
-            <div class="col-12 text-center py-5">
-                <i class="bi bi-person-x text-muted fs-1 mb-2 d-block opacity-50"></i>
-                <h5 class="text-muted fw-semibold">No doctors found</h5>
-                <p class="text-muted small">Try searching for a different name or specialization keyword.</p>
-                {% if search %}
-                    <a href="{% url 'consultations:doctor_directory' %}" class="btn btn-sm btn-secondary rounded-pill px-3 mt-2">
-                        Clear Search
-                    </a>
-                {% endif %}
-            </div>
-        {% endfor %}
-    </div>
+```
+<h1 class="h2 mb-2">Find the right care for your next step.</h1>
+
+<p class="text-muted mb-0">
+  Search the available medical professionals and choose a consultation time
+  that works for you.
+</p>
+```
+
+  </section>
+
+{# Header with Search #}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+
+```
+<div>
+  <h2 class="fw-bold mb-1">Find a Specialist</h2>
+
+  <p class="text-muted mb-0">
+    Browse verified healthcare professionals and book your appointment.
+  </p>
 </div>
+
+{# Search Form #}
+<form
+  method="get"
+  action="{% url 'consultations:doctor_directory' %}"
+  class="d-flex gap-2"
+  style="max-width: 420px; width: 100%;"
+>
+  <div class="input-group">
+
+    <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3">
+      <i class="bi bi-search text-muted"></i>
+    </span>
+
+    <input
+      type="text"
+      name="search"
+      class="form-control border-start-0 rounded-end-pill py-2"
+      placeholder="Search by name or specialty..."
+      value="{{ search }}"
+    />
+
+  </div>
+
+  <button type="submit" class="btn btn-health rounded-pill px-4">
+    Search
+  </button>
+</form>
+```
+
+  </div>
+
+{# Doctor Grid #}
+
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+
+```
+{% for doctor in doctors %}
+
+<div class="col">
+
+  <div class="card card-hover h-100 border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+
+    <div class="card-body p-4 d-flex flex-column">
+
+      {# Doctor Profile Header #}
+      <div class="d-flex align-items-center mb-3">
+
+        {% if doctor.user.profile.profile_picture %}
+
+        <img
+          src="{{ doctor.user.profile.profile_picture.url }}"
+          alt="Dr. {{ doctor.user.get_full_name }}"
+          class="rounded-circle object-fit-cover me-3"
+          style="width: 64px; height: 64px;"
+        />
+
+        {% else %}
+
+        <div
+          class="rounded-circle bg-health text-white fw-bold d-flex align-items-center justify-content-center me-3 fs-4"
+          style="width: 64px; height: 64px;"
+        >
+          {{ doctor.user.first_name|slice:":1"|default:"D" }}
+        </div>
+
+        {% endif %}
+
+        <div>
+
+          <h5 class="fw-bold mb-1">
+            Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}
+          </h5>
+
+          <span class="badge bg-light text-dark border rounded-pill px-2 py-1">
+            {{ doctor.speciality.name|default:"General Physician" }}
+          </span>
+
+        </div>
+
+      </div>
+
+      {# Doctor Bio #}
+      <p class="text-muted small mb-3 flex-grow-1">
+        {{ doctor.bio|default:"Dedicated medical practitioner committed to providing comprehensive healthcare and personalized treatment plans."|truncatewords:22 }}
+      </p>
+
+      {# Doctor Details and Booking #}
+      <div class="border-top pt-3 mt-auto">
+
+        <div class="d-flex justify-content-between text-muted small mb-3">
+
+          <span>
+            <i class="bi bi-briefcase me-1 text-health"></i>
+
+            {% if doctor.years_of_experience %}
+              {{ doctor.years_of_experience }} yrs experience
+            {% else %}
+              Experience not listed
+            {% endif %}
+
+          </span>
+
+          <span class="fw-semibold text-dark">
+            <i class="bi bi-tag me-1 text-success"></i>
+            NGN {{ doctor.consultation_fee|default:"0.00" }}
+          </span>
+
+        </div>
+
+        <a
+          href="{% url 'consultations:book_appointment' doctor.id %}"
+          class="btn btn-outline-health w-100 rounded-pill"
+        >
+          Book Appointment
+        </a>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+{% empty %}
+
+{# Empty Doctor State #}
+<div class="col-12">
+
+  <div class="ht-empty">
+
+    <i class="bi bi-person-x"></i>
+
+    <h5 class="text-muted fw-semibold">
+      No doctors found
+    </h5>
+
+    <p class="text-muted small">
+      Try searching for a different name or specialization keyword.
+    </p>
+
+    {% if search %}
+
+    <a
+      href="{% url 'consultations:doctor_directory' %}"
+      class="btn btn-sm btn-secondary rounded-pill px-3 mt-2"
+    >
+      Clear Search
+    </a>
+
+    {% endif %}
+
+  </div>
+
+</div>
+
+{% endfor %}
+```
+
+  </div>
+
+</div>
+
 {% endblock %}

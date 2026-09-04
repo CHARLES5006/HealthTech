@@ -43,7 +43,7 @@ class MedicationItemForm(forms.ModelForm):
             'image': 'Main Feature Image',
             'image_2': 'Secondary Product Image',
             'image_3': 'Additional Detail Image',
-            'unit_price': 'Unit Price ($)',
+            'unit_price': 'Unit Price (NGN)',
             'stock_quantity': 'Available Inventory Stock',
             'requires_prescription': 'Requires Doctor Prescription (Rx)',
             'is_active': 'Publish Product to Store Catalog',

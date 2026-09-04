@@ -58,6 +58,7 @@ class AppointmentStatus(models.TextChoices):
     REJECTED = 'REJECTED', 'Rejected'
     COMPLETED = 'COMPLETED', 'Completed'
     CANCELLED = 'CANCELLED', 'Cancelled'
+    EXPIRED = 'EXPIRED', 'Expired'
 
 
 class Appointment(models.Model):
@@ -76,6 +77,19 @@ class Appointment(models.Model):
 
     class Meta:
         ordering = ['-appointment_date', '-appointment_time']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['doctor', 'appointment_date', 'appointment_time'],
+                condition=models.Q(
+                    status__in=[
+                        'PENDING',
+                        'APPROVED',
+                        'IN_CONSULTATION',
+                    ]
+                ),
+                name='unique_active_doctor_appointment_slot'
+            )
+        ]
 
     def __str__(self):
         return f"Appointment #{self.id}: {self.patient.username} with Dr. {self.doctor.user.username} on {self.appointment_date}"
@@ -98,6 +112,35 @@ class AppointmentAttachment(models.Model):
 
     def __str__(self):
         return f"Attachment #{self.id} for Appointment #{self.appointment.id}"
+
+
+class PatientVital(models.Model):
+    BLOOD_GROUP_CHOICES = [
+        ('A+', 'A+'), ('A-', 'A-'),
+        ('B+', 'B+'), ('B-', 'B-'),
+        ('AB+', 'AB+'), ('AB-', 'AB-'),
+        ('O+', 'O+'), ('O-', 'O-'),
+    ]
+
+    patient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='vitals')
+    recorded_by = models.ForeignKey(DoctorProfile, on_delete=models.SET_NULL, null=True, blank=True, related_name='recorded_vitals')
+    appointment = models.ForeignKey(Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name='vitals_recorded')
+    
+    blood_group = models.CharField(max_length=5, choices=BLOOD_GROUP_CHOICES, blank=True, null=True)
+    age = models.PositiveIntegerField(help_text="Patient age in years.", blank=True, null=True)
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=2, help_text="Weight in kilograms (kg)", blank=True, null=True)
+    height_cm = models.DecimalField(max_digits=5, decimal_places=2, help_text="Height in centimeters (cm)", blank=True, null=True)
+    blood_pressure = models.CharField(max_length=20, help_text="e.g., 120/80 mmHg", blank=True, null=True)
+    temperature_c = models.DecimalField(max_digits=4, decimal_places=1, help_text="Temperature in Celsius (°C)", blank=True, null=True)
+    heart_rate_bpm = models.PositiveIntegerField(help_text="Heart rate beats per minute", blank=True, null=True)
+    
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at']
+
+    def __str__(self):
+        return f"Vitals for {self.patient.username} recorded on {self.recorded_at.strftime('%Y-%m-%d %H:%M')}"
 
 
 class ConsultationNote(models.Model):
@@ -141,7 +184,12 @@ class Referral(models.Model):
     clinical_summary = models.TextField(help_text="Reason for referral and patient history summary.")
     status = models.CharField(
         max_length=20,
-        choices=[('PENDING', 'Pending Acceptance'), ('ACCEPTED', 'Accepted'), ('DECLINED', 'Declined')],
+        choices=[
+            ('PENDING', 'Pending Acceptance'),
+            ('VIEWED', 'Viewed'),
+            ('ACCEPTED', 'Accepted'),
+            ('DECLINED', 'Declined'),
+        ],
         default='PENDING'
     )
     created_at = models.DateTimeField(auto_now_add=True)

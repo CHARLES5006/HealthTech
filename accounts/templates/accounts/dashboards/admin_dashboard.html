@@ -1,58 +1,293 @@
-{% extends 'accounts/common.html' %}
+{% extends 'accounts/common.html' %} 
+{% load static %} 
 
-{% block title %}Admin Dashboard - HealthTech{% endblock %}
+{% block title %}System Administration Control Center - HealthTech
+
+{% endblock %} 
 
 {% block content %}
-<div class="container py-2">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold text-dark m-0"><i class="bi bi-shield-lock-fill text-health me-2"></i>Admin Control Center</h2>
-            <p class="text-muted m-0">Platform overview, user management, and system configuration.</p>
-        </div>
-        <a href="/admin/" target="_blank" class="btn btn-outline-danger btn-md rounded-pill px-3">
-            <i class="bi bi-box-arrow-up-right me-1"></i> Django Native Admin
-        </a>
-    </div>
+<link rel="stylesheet" href="{% static 'css/healthtech_dashboards.css' %}" />
+<div class="ht-dashboard ht-admin">
+  <style>
+    :root {
+      --ht-primary: #0e6259;
+      --ht-primary-light: #14796e;
+      --ht-sage: #e2ede9;
+      --ht-bg-warm: #fcfbf9;
+      --ht-border: rgba(14, 98, 89, 0.12);
+    }
 
-    <!-- System Stats -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Registered Users</span>
-                <h3 class="fw-bold text-dark m-0">{{ registered_users|default:0 }}</h3>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Verified Doctors</span>
-                <h3 class="fw-bold text-health m-0">{{ verified_doctors|default:0 }}</h3>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Approved Vendors</span>
-                <h3 class="fw-bold text-primary m-0">{{ approved_vendors|default:0 }}</h3>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
-                <span class="text-muted small">Active Patients</span>
-                <h3 class="fw-bold text-info m-0">{{ active_patients|default:0 }}</h3>
-            </div>
-        </div>
-    </div>
+    body {
+      background-color: var(--ht-bg-warm);
+      color: #1e293b;
+      overflow-x: hidden;
+    }
 
-    <!-- Quick Role Promotion Info Box -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-        <h5 class="fw-bold text-dark mb-2">User Role Promotion Instructions</h5>
-        <p class="text-secondary small mb-3">
-            To safely upgrade a registered Patient to a Doctor, Vendor, or Admin role, use the Django Native Admin interface.
+    .ambient-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.22;
+      mix-blend-mode: multiply;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: alternate;
+    }
+
+    .blob-admin-1 {
+      width: 520px;
+      height: 520px;
+      background: rgba(20, 121, 110, 0.18);
+      top: -80px;
+      left: -100px;
+      animation: adminBlob1 30s infinite;
+    }
+    .blob-admin-2 {
+      width: 480px;
+      height: 480px;
+      background: rgba(226, 237, 233, 0.9);
+      bottom: 5%;
+      right: -80px;
+      animation: adminBlob2 34s infinite;
+    }
+
+    @keyframes adminBlob1 {
+      0% {
+        transform: translate(0, 0) scale(1);
+        border-radius: 60% 40% 50% 50% / 50% 60% 40% 50%;
+      }
+      50% {
+        transform: translate(50px, 60px) scale(1.08);
+        border-radius: 40% 60% 60% 40% / 60% 40% 50% 50%;
+      }
+      100% {
+        transform: translate(-40px, -30px) scale(0.92);
+        border-radius: 50% 50% 40% 60% / 40% 50% 60% 50%;
+      }
+    }
+
+    @keyframes adminBlob2 {
+      0% {
+        transform: translate(0, 0) scale(1);
+        border-radius: 50% 50% 60% 40% / 60% 40% 50% 50%;
+      }
+      50% {
+        transform: translate(-60px, -40px) scale(1.1);
+        border-radius: 60% 40% 40% 60% / 50% 60% 50% 40%;
+      }
+      100% {
+        transform: translate(30px, 50px) scale(0.95);
+        border-radius: 40% 60% 50% 50% / 50% 50% 60% 50%;
+      }
+    }
+
+    .dashboard-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    .ht-dashboard-card {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      border: 1px solid var(--ht-border);
+      box-shadow: 0 4px 20px rgba(14, 98, 89, 0.04);
+      transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+    }
+    .ht-dashboard-card:hover {
+      box-shadow: 0 10px 30px rgba(14, 98, 89, 0.08);
+    }
+
+    .btn-health {
+      background-color: var(--ht-primary);
+      color: #fff;
+      border: none;
+      transition: all 0.25s ease;
+    }
+    .btn-health:hover {
+      background-color: var(--ht-primary-light);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(14, 98, 89, 0.2);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-blob {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <div class="ambient-container">
+    <div class="ambient-blob blob-admin-1"></div>
+    <div class="ambient-blob blob-admin-2"></div>
+  </div>
+
+  <div class="container py-4 dashboard-wrapper">
+    <!-- Admin Header -->
+    <div
+      class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-4 rounded-4 border shadow-sm"
+    >
+      <div>
+        <span
+          class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 mb-2 fw-semibold"
+        >
+          <i class="bi bi-shield-lock me-1"></i> System Administration Control
+          Center
+        </span>
+        <h2 class="fw-bold text-dark mb-1">Administrator Oversight</h2>
+        <p class="text-muted mb-0">
+          Platform telemetry, user role configuration, and secure system
+          monitoring.
         </p>
-        <div class="d-flex gap-2">
-            <a href="/admin/accounts/profile/" target="_blank" class="btn btn-health btn-sm rounded-pill px-3">
-                <i class="bi bi-people-fill me-1"></i> Manage User Profiles in Admin
-            </a>
-        </div>
+      </div>
+      <div>
+        <a
+          href="/admin/"
+          class="btn btn-health rounded-pill px-4 shadow-sm py-2"
+        >
+          <i class="bi bi-gear-fill me-2"></i> Django Native Admin
+        </a>
+      </div>
     </div>
+
+    <!-- 4 Core Statistics Cards -->
+    <div class="row g-4 mb-4">
+      <div class="col-xl-3 col-md-6">
+        <div
+          class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between"
+        >
+          <div>
+            <span class="text-muted small d-block">Registered Users</span>
+            <h3 class="fw-bold text-dark mb-0">
+              {{ registered_users|default:0 }}
+            </h3>
+          </div>
+          <div class="rounded-circle bg-primary-subtle text-primary p-3 fs-3">
+            <i class="bi bi-people-fill"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div
+          class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between"
+        >
+          <div>
+            <span class="text-muted small d-block">Verified Doctors</span>
+            <h3 class="fw-bold text-dark mb-0">
+              {{ verified_doctors|default:0 }}
+            </h3>
+          </div>
+          <div class="rounded-circle bg-success-subtle text-success p-3 fs-3">
+            <i class="bi bi-heart-pulse-fill"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div
+          class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between"
+        >
+          <div>
+            <span class="text-muted small d-block">Approved Vendors</span>
+            <h3 class="fw-bold text-dark mb-0">
+              {{ approved_vendors|default:0 }}
+            </h3>
+          </div>
+          <div class="rounded-circle bg-warning-subtle text-warning p-3 fs-3">
+            <i class="bi bi-shop"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div
+          class="ht-dashboard-card p-4 d-flex align-items-center justify-content-between"
+        >
+          <div>
+            <span class="text-muted small d-block">Active Patients</span>
+            <h3 class="fw-bold text-dark mb-0">
+              {{ active_patients|default:0 }}
+            </h3>
+          </div>
+          <div class="rounded-circle bg-info-subtle text-info p-3 fs-3">
+            <i class="bi bi-person-fill-check"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Management Actions & System Configuration -->
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="ht-dashboard-card h-100 p-4">
+          <h5 class="fw-bold text-dark mb-3 d-flex align-items-center">
+            <i class="bi bi-terminal text-primary me-2"></i> Role Promotion &
+            User Administration Instructions
+          </h5>
+          <p class="text-muted">
+            Administrative role assignments and specialized permission overrides
+            are strictly managed through the secure Django Native Admin
+            interface to maintain cryptographic integrity and role security
+            compliance.
+          </p>
+          <div class="bg-light p-3 rounded-3 border mb-3">
+            <h6 class="fw-semibold text-dark mb-1">
+              <i class="bi bi-info-circle text-success me-1"></i> Quick
+              Administrative Guide
+            </h6>
+            <p class="small text-muted mb-0">
+              Navigate to Users within the Django Admin panel to assign doctor
+              profiles, verify pharmacy vendors, or promote staff permissions
+              instantly.
+            </p>
+          </div>
+          <a
+            href="/admin/auth/user/"
+            class="btn btn-outline-primary rounded-pill px-4"
+          >
+            <i class="bi bi-person-gear me-1"></i> Manage Users in Admin
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="ht-dashboard-card h-100 p-4">
+          <h5 class="fw-bold text-dark mb-3 d-flex align-items-center">
+            <i class="bi bi-shield-check text-success me-2"></i> Security Status
+          </h5>
+          <ul class="list-unstyled mb-4">
+            <li class="mb-2 d-flex align-items-center">
+              <i class="bi bi-check-circle-fill text-success me-2"></i> CSRF
+              Protection Active
+            </li>
+            <li class="mb-2 d-flex align-items-center">
+              <i class="bi bi-check-circle-fill text-success me-2"></i> Session
+              Security Enforced
+            </li>
+            <li class="mb-2 d-flex align-items-center">
+              <i class="bi bi-check-circle-fill text-success me-2"></i> Database
+              Encryption Healthy
+            </li>
+          </ul>
+          <a
+            href="{% url 'profile' %}"
+            class="btn btn-outline-secondary rounded-pill w-100"
+          >
+            <i class="bi bi-person-badge me-1"></i> Admin Profile Route
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
