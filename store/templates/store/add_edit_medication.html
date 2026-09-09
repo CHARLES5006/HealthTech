@@ -1,48 +1,63 @@
-{% extends 'accounts/common.html' %} {% block title %} {% if medication %} Edit
-{{ medication.name }} - HealthTech {% else %} Add New Medication - HealthTech {%
-endif %} {% endblock %} {% block content %}
+{% extends 'accounts/common.html' %}
+
+{% block title %}
+  {% if medication %}
+    Edit {{ medication.name }} - HealthTech
+  {% else %}
+    Add New Medication - HealthTech
+  {% endif %}
+{% endblock %}
+
+{% block content %}
 
 <div class="container py-4">
   <div class="row justify-content-center">
     <div class="col-lg-8">
+
       <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+
         <div class="border-bottom pb-3 mb-4">
           <h3 class="h5 mb-0 fw-bold text-dark">
+
             {% if medication %}
 
-            <i class="bi bi-pencil-square me-2 text-health"></i>
-            Edit Medication: {{ medication.name }} {% else %}
+              <i class="bi bi-pencil-square me-2 text-health"></i>
+              Edit Medication: {{ medication.name }}
 
-            <i class="bi bi-box-seam-fill me-2 text-health"></i>
-            Add New Medication to Catalog {% endif %}
+            {% else %}
+
+              <i class="bi bi-box-seam-fill me-2 text-health"></i>
+              Add New Medication to Catalog
+
+            {% endif %}
+
           </h3>
         </div>
 
         <div class="card-body p-0">
+
           <form
             method="post"
             enctype="multipart/form-data"
-            {%
-            if
-            medication
-            %}
-            action="{% url 'store:edit_medication' medication.id %}"
-            {%
-            else
-            %}
-            action="{% url 'store:add_medication' %}"
-            {%
-            endif
-            %}
+            {% if medication %}
+              action="{% url 'store:edit_medication' medication.id %}"
+            {% else %}
+              action="{% url 'store:add_medication' %}"
+            {% endif %}
           >
-            {% csrf_token %} {% if form.non_field_errors %}
-            <div class="alert alert-danger rounded-3">
-              {{ form.non_field_errors }}
-            </div>
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger rounded-3">
+                {{ form.non_field_errors }}
+              </div>
             {% endif %}
 
             <div class="row g-3 mb-3">
+
               <div class="col-md-6">
+
                 <label
                   for="{{ form.name.id_for_label }}"
                   class="form-label fw-semibold"
@@ -50,14 +65,18 @@ endif %} {% endblock %} {% block content %}
                   Medication Name
                 </label>
 
-                {{ form.name }} {% if form.name.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.name.errors.0 }}
-                </div>
+                {{ form.name }}
+
+                {% if form.name.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.name.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
 
               <div class="col-md-6">
+
                 <label
                   for="{{ form.generic_name.id_for_label }}"
                   class="form-label fw-semibold"
@@ -65,16 +84,22 @@ endif %} {% endblock %} {% block content %}
                   Generic Name
                 </label>
 
-                {{ form.generic_name }} {% if form.generic_name.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.generic_name.errors.0 }}
-                </div>
+                {{ form.generic_name }}
+
+                {% if form.generic_name.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.generic_name.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
+
             </div>
 
             <div class="row g-3 mb-3">
+
               <div class="col-md-4">
+
                 <label
                   for="{{ form.category.id_for_label }}"
                   class="form-label fw-semibold"
@@ -82,14 +107,18 @@ endif %} {% endblock %} {% block content %}
                   Category
                 </label>
 
-                {{ form.category }} {% if form.category.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.category.errors.0 }}
-                </div>
+                {{ form.category }}
+
+                {% if form.category.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.category.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
 
               <div class="col-md-4">
+
                 <label
                   for="{{ form.dosage.id_for_label }}"
                   class="form-label fw-semibold"
@@ -97,14 +126,18 @@ endif %} {% endblock %} {% block content %}
                   Dosage / Strength
                 </label>
 
-                {{ form.dosage }} {% if form.dosage.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.dosage.errors.0 }}
-                </div>
+                {{ form.dosage }}
+
+                {% if form.dosage.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.dosage.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
 
               <div class="col-md-4">
+
                 <label
                   for="{{ form.unit_price.id_for_label }}"
                   class="form-label fw-semibold"
@@ -112,16 +145,22 @@ endif %} {% endblock %} {% block content %}
                   Unit Price (NGN)
                 </label>
 
-                {{ form.unit_price }} {% if form.unit_price.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.unit_price.errors.0 }}
-                </div>
+                {{ form.unit_price }}
+
+                {% if form.unit_price.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.unit_price.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
+
             </div>
 
             <div class="row g-3 mb-3">
+
               <div class="col-md-6">
+
                 <label
                   for="{{ form.stock_quantity.id_for_label }}"
                   class="form-label fw-semibold"
@@ -129,14 +168,18 @@ endif %} {% endblock %} {% block content %}
                   Stock Quantity
                 </label>
 
-                {{ form.stock_quantity }} {% if form.stock_quantity.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.stock_quantity.errors.0 }}
-                </div>
+                {{ form.stock_quantity }}
+
+                {% if form.stock_quantity.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.stock_quantity.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
 
               <div class="col-md-6">
+
                 <label
                   for="{{ form.image.id_for_label }}"
                   class="form-label fw-semibold"
@@ -144,30 +187,39 @@ endif %} {% endblock %} {% block content %}
                   Product Feature Image
                 </label>
 
-                {{ form.image }} {% if form.image.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.image.errors.0 }}
-                </div>
+                {{ form.image }}
+
+                {% if form.image.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ form.image.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
+
             </div>
 
             {% if medication and medication.image %}
 
-            <div class="mb-3">
-              <p class="form-label fw-semibold mb-2">Current Product Image</p>
+              <div class="mb-3">
 
-              <img
-                src="{{ medication.image.url }}"
-                alt="{{ medication.name }}"
-                class="img-thumbnail rounded-3"
-                style="max-width: 180px; max-height: 180px; object-fit: cover"
-              />
-            </div>
+                <p class="form-label fw-semibold mb-2">
+                  Current Product Image
+                </p>
+
+                <img
+                  src="{{ medication.image.url }}"
+                  alt="{{ medication.name }}"
+                  class="img-thumbnail rounded-3"
+                  style="max-width: 180px; max-height: 180px; object-fit: cover"
+                />
+
+              </div>
 
             {% endif %}
 
             <div class="mb-3">
+
               <label
                 for="{{ form.description.id_for_label }}"
                 class="form-label fw-semibold"
@@ -175,16 +227,22 @@ endif %} {% endblock %} {% block content %}
                 Description & Warnings
               </label>
 
-              {{ form.description }} {% if form.description.errors %}
-              <div class="text-danger small mt-1">
-                {{ form.description.errors.0 }}
-              </div>
+              {{ form.description }}
+
+              {% if form.description.errors %}
+                <div class="text-danger small mt-1">
+                  {{ form.description.errors.0 }}
+                </div>
               {% endif %}
+
             </div>
 
             <div class="row g-3 mb-4">
+
               <div class="col-md-6">
+
                 <div class="form-check form-switch mt-2">
+
                   {{ form.requires_prescription }}
 
                   <label
@@ -193,17 +251,21 @@ endif %} {% endblock %} {% block content %}
                   >
                     Requires Prescription (Rx)
                   </label>
+
                 </div>
 
                 {% if form.requires_prescription.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.requires_prescription.errors.0 }}
-                </div>
+                  <div class="text-danger small mt-1">
+                    {{ form.requires_prescription.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
 
               <div class="col-md-6">
+
                 <div class="form-check form-switch mt-2">
+
                   {{ form.is_active }}
 
                   <label
@@ -212,19 +274,23 @@ endif %} {% endblock %} {% block content %}
                   >
                     Active in Catalog
                   </label>
+
                 </div>
 
                 {% if form.is_active.errors %}
-                <div class="text-danger small mt-1">
-                  {{ form.is_active.errors.0 }}
-                </div>
+                  <div class="text-danger small mt-1">
+                    {{ form.is_active.errors.0 }}
+                  </div>
                 {% endif %}
+
               </div>
+
             </div>
 
             <div
               class="d-flex justify-content-between align-items-center border-top pt-3"
             >
+
               <a
                 href="{% url 'store:pharmacist_dashboard' %}"
                 class="btn btn-outline-secondary rounded-pill px-4"
@@ -232,17 +298,33 @@ endif %} {% endblock %} {% block content %}
                 Cancel
               </a>
 
-              <button type="submit" class="btn btn-health rounded-pill px-4">
+              <button
+                type="submit"
+                class="btn btn-health rounded-pill px-4"
+              >
+
                 {% if medication %}
-                <i class="bi bi-check-circle me-1"></i>
-                Save Changes {% else %}
-                <i class="bi bi-plus-circle me-1"></i>
-                Save Medication {% endif %}
+
+                  <i class="bi bi-check-circle me-1"></i>
+                  Save Changes
+
+                {% else %}
+
+                  <i class="bi bi-plus-circle me-1"></i>
+                  Save Medication
+
+                {% endif %}
+
               </button>
+
             </div>
+
           </form>
+
         </div>
+
       </div>
+
     </div>
   </div>
 </div>
