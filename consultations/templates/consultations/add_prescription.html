@@ -1,189 +1,261 @@
-{% extends 'accounts/common.html' %}
-
-{% block title %}Issue Prescription - HealthTech{% endblock %}
-
-{% block content %}
+{% extends 'accounts/common.html' %} {% block title %}Issue Prescription -
+HealthTech{% endblock %} {% block content %}
 <div class="container py-2">
-    <div class="row g-4 justify-content-center">
-        
-        <!-- Left Sidebar: Patient Complaints & Attachments Review Gallery -->
-        <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
-                <h5 class="fw-bold text-health border-bottom pb-2 mb-3">
-                    <i class="bi bi-person-bounding-box me-2"></i>Patient Profile & Symptoms
-                </h5>
+  <div class="row g-4 justify-content-center">
+    <!-- Left Sidebar: Patient Complaints & Attachments Review Gallery -->
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
+        <h5 class="fw-bold text-health border-bottom pb-2 mb-3">
+          <i class="bi bi-person-bounding-box me-2"></i>Patient Profile &
+          Symptoms
+        </h5>
 
-                <div class="mb-3">
-                    <span class="text-muted small d-block">Patient Name</span>
-                    <strong class="fs-6 text-dark">{{ appointment.patient.get_full_name|default:appointment.patient.username }}</strong>
-                </div>
-
-                <div class="mb-3">
-                    <span class="text-muted small d-block">Scheduled Consultation</span>
-                    <strong>{{ appointment.appointment_date|date:"N j, Y" }} at {{ appointment.appointment_time|time:"H:i" }}</strong>
-                </div>
-
-                <div class="mb-3">
-                    <span class="text-muted small d-block mb-1">Reported Complaints & Symptoms</span>
-                    <div class="bg-light p-3 rounded-3 border small text-dark">
-                        {{ appointment.symptoms|default:"No description provided." }}
-                    </div>
-                </div>
-
-                <!-- Quick Referral Action Link Added Here -->
-                <div class="mb-4">
-                    <a href="{% url 'consultations:create_referral' appointment.patient.id %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2">
-                        <i class="bi bi-share me-1"></i> Refer Patient to Specialist
-                    </a>
-                </div>
-
-                <!-- Patient File Gallery -->
-                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
-                    <i class="bi bi-paperclip me-1 text-health"></i> Attached Patient Files ({{ appointment.attachments.count }}/5)
-                </h6>
-
-                {% if appointment.attachments.all %}
-                    <div class="d-flex flex-column gap-3">
-                        {% for item in appointment.attachments.all %}
-                            <div class="border rounded-3 p-2 bg-light">
-                                {% if item.is_image %}
-                                    <a href="{{ item.file.url }}" target="_blank" class="d-block mb-1">
-                                        <img src="{{ item.file.url }}" alt="Complaint Image" class="img-fluid rounded border" style="max-height: 180px; width: 100%; object-fit: cover;">
-                                    </a>
-                                {% endif %}
-                                <div class="d-flex align-items-center justify-content-between mt-1">
-                                    <span class="small text-truncate text-muted" style="max-width: 180px;">
-                                        <i class="bi bi-file-earmark-medical me-1"></i> {{ item.filename }}
-                                    </span>
-                                    <a href="{{ item.file.url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small">
-                                        View
-                                    </a>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p class="text-muted small italic m-0">No photos or document attachments uploaded by patient.</p>
-                {% endif %}
-            </div>
+        <div class="mb-3">
+          <span class="text-muted small d-block">Patient Name</span>
+          <strong class="fs-6 text-dark"
+            >{{
+            appointment.patient.get_full_name|default:appointment.patient.username
+            }}</strong
+          >
         </div>
 
-        <!-- Right Main Form: Clinical Notes & Prescription Formset -->
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
-                <div class="card-header bg-health text-white py-3 rounded-top-4">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-medical me-2"></i>Consultation Record & Prescription Workbench</h5>
-                </div>
-                <div class="card-body p-4">
-
-                    {% if note_form.non_field_errors or prescription_form.non_field_errors or formset.non_form_errors %}
-                        <div class="alert alert-danger rounded-3 mb-4">
-                            {{ note_form.non_field_errors }}
-                            {{ prescription_form.non_field_errors }}
-                            {{ formset.non_form_errors }}
-                        </div>
-                    {% endif %}
-
-                    <form method="post">
-                        {% csrf_token %}
-
-                        <h5 class="text-health fw-bold border-bottom pb-2 mb-3">1. Clinical Notes & Assessment</h5>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Diagnosis</label>
-                            {{ note_form.diagnosis }}
-                            {% if note_form.diagnosis.errors %}
-                                <div class="text-danger small mt-1">{{ note_form.diagnosis.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Clinical Examination & Observations</label>
-                            {{ note_form.clinical_notes }}
-                            {% if note_form.clinical_notes.errors %}
-                                <div class="text-danger small mt-1">{{ note_form.clinical_notes.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="mb-4 col-md-5">
-                            <label class="form-label fw-semibold">Recommended Follow-up Date</label>
-                            {{ note_form.follow_up_date }}
-                            {% if note_form.follow_up_date.errors %}
-                                <div class="text-danger small mt-1">{{ note_form.follow_up_date.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="border-bottom pb-2 mb-3">
-                            <h5 class="text-health fw-bold m-0">2. Prescribed Medications</h5>
-                        </div>
-
-                        {{ formset.management_form }}
-
-                        <div id="medication-formset">
-                            {% for form in formset %}
-                                <div class="card border rounded-3 mb-3 formset-row bg-white">
-                                    <div class="card-body">
-                                        {{ form.id }}
-                                        {% if form.errors %}
-                                            <div class="alert alert-danger py-2 px-3 small rounded-3 mb-2">
-                                                Please check the details for this medication entry.
-                                            </div>
-                                        {% endif %}
-                                        <div class="row g-2">
-                                            <div class="col-md-4">
-                                                <label class="form-label small fw-bold">Medication Name</label>
-                                                {{ form.medication_name }}
-                                                {% if form.medication_name.errors %}<div class="text-danger small">{{ form.medication_name.errors }}</div>{% endif %}
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="form-label small fw-bold">Dosage</label>
-                                                {{ form.dosage }}
-                                                {% if form.dosage.errors %}<div class="text-danger small">{{ form.dosage.errors }}</div>{% endif %}
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="form-label small fw-bold">Frequency</label>
-                                                {{ form.frequency }}
-                                                {% if form.frequency.errors %}<div class="text-danger small">{{ form.frequency.errors }}</div>{% endif %}
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="form-label small fw-bold">Duration</label>
-                                                {{ form.duration }}
-                                                {% if form.duration.errors %}<div class="text-danger small">{{ form.duration.errors }}</div>{% endif %}
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="form-label small fw-bold">Qty</label>
-                                                {{ form.quantity }}
-                                                {% if form.quantity.errors %}<div class="text-danger small">{{ form.quantity.errors }}</div>{% endif %}
-                                            </div>
-                                        </div>
-                                        {% if formset.can_delete %}
-                                            <div class="form-check mt-2">
-                                                {{ form.DELETE }}
-                                                <label class="form-check-label text-danger small">Remove medication</label>
-                                            </div>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold">General Instructions / Dietary Precautions</label>
-                            {{ prescription_form.general_instructions }}
-                            {% if prescription_form.general_instructions.errors %}
-                                <div class="text-danger small mt-1">{{ prescription_form.general_instructions.errors }}</div>
-                            {% endif %}
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-center pt-2">
-                            <a href="{% url 'consultations:doctor_dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
-                            <button type="submit" class="btn btn-health rounded-pill px-4">
-                                <i class="bi bi-check-circle me-1"></i> Finalize & Issue Prescription
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+        <div class="mb-3">
+          <span class="text-muted small d-block">Scheduled Consultation</span>
+          <strong
+            >{{ appointment.appointment_date|date:"N j, Y" }} at {{
+            appointment.appointment_time|time:"H:i" }}</strong
+          >
         </div>
+
+        <div class="mb-3">
+          <span class="text-muted small d-block mb-1"
+            >Reported Complaints & Symptoms</span
+          >
+          <div class="bg-light p-3 rounded-3 border small text-dark">
+            {{ appointment.symptoms|default:"No description provided." }}
+          </div>
+        </div>
+
+        <!-- Quick Referral Action Link Added Here -->
+        <div class="mb-4">
+          <a
+            href="{% url 'consultations:create_referral' appointment.patient.id %}"
+            class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2"
+          >
+            <i class="bi bi-share me-1"></i> Refer Patient to Specialist
+          </a>
+        </div>
+
+        <!-- Patient File Gallery -->
+        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+          <i class="bi bi-paperclip me-1 text-health"></i> Attached Patient
+          Files ({{ appointment.attachments.count }}/5)
+        </h6>
+
+        {% if appointment.attachments.all %}
+        <div class="d-flex flex-column gap-3">
+          {% for item in appointment.attachments.all %}
+          <div class="border rounded-3 p-2 bg-light">
+            {% if item.is_image %}
+            <a
+              href="{% url 'consultations:download_attachment' item.id %}"
+              target="_blank"
+              class="d-block mb-1"
+            >
+              <img
+                src="{% url 'consultations:download_attachment' item.id %}"
+                alt="Complaint Image"
+                class="img-fluid rounded border"
+                style="max-height: 180px; width: 100%; object-fit: cover"
+              />
+            </a>
+            {% endif %}
+            <div class="d-flex align-items-center justify-content-between mt-1">
+              <span
+                class="small text-truncate text-muted"
+                style="max-width: 180px"
+              >
+                <i class="bi bi-file-earmark-medical me-1"></i> {{ item.filename
+                }}
+              </span>
+              <a
+                href="{% url 'consultations:download_attachment' item.id %}"
+                target="_blank"
+                class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small"
+              >
+                View
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small italic m-0">
+          No photos or document attachments uploaded by patient.
+        </p>
+        {% endif %}
+      </div>
     </div>
+
+    <!-- Right Main Form: Clinical Notes & Prescription Formset -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+        <div class="card-header bg-health text-white py-3 rounded-top-4">
+          <h5 class="mb-0 fw-bold">
+            <i class="bi bi-file-earmark-medical me-2"></i>Consultation Record &
+            Prescription Workbench
+          </h5>
+        </div>
+        <div class="card-body p-4">
+          {% if note_form.non_field_errors or prescription_form.non_field_errors
+          or formset.non_form_errors %}
+          <div class="alert alert-danger rounded-3 mb-4">
+            {{ note_form.non_field_errors }} {{
+            prescription_form.non_field_errors }} {{ formset.non_form_errors }}
+          </div>
+          {% endif %}
+
+          <form method="post">
+            {% csrf_token %}
+
+            <h5 class="text-health fw-bold border-bottom pb-2 mb-3">
+              1. Clinical Notes & Assessment
+            </h5>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Diagnosis</label>
+              {{ note_form.diagnosis }} {% if note_form.diagnosis.errors %}
+              <div class="text-danger small mt-1">
+                {{ note_form.diagnosis.errors }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold"
+                >Clinical Examination & Observations</label
+              >
+              {{ note_form.clinical_notes }} {% if
+              note_form.clinical_notes.errors %}
+              <div class="text-danger small mt-1">
+                {{ note_form.clinical_notes.errors }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="mb-4 col-md-5">
+              <label class="form-label fw-semibold"
+                >Recommended Follow-up Date</label
+              >
+              {{ note_form.follow_up_date }} {% if
+              note_form.follow_up_date.errors %}
+              <div class="text-danger small mt-1">
+                {{ note_form.follow_up_date.errors }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="border-bottom pb-2 mb-3">
+              <h5 class="text-health fw-bold m-0">2. Prescribed Medications</h5>
+            </div>
+
+            {{ formset.management_form }}
+
+            <div id="medication-formset">
+              {% for form in formset %}
+              <div class="card border rounded-3 mb-3 formset-row bg-white">
+                <div class="card-body">
+                  {{ form.id }} {% if form.errors %}
+                  <div
+                    class="alert alert-danger py-2 px-3 small rounded-3 mb-2"
+                  >
+                    Please check the details for this medication entry.
+                  </div>
+                  {% endif %}
+                  <div class="row g-2">
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold"
+                        >Medication Name</label
+                      >
+                      {{ form.medication_name }} {% if
+                      form.medication_name.errors %}
+                      <div class="text-danger small">
+                        {{ form.medication_name.errors }}
+                      </div>
+                      {% endif %}
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold">Dosage</label>
+                      {{ form.dosage }} {% if form.dosage.errors %}
+                      <div class="text-danger small">
+                        {{ form.dosage.errors }}
+                      </div>
+                      {% endif %}
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold">Frequency</label>
+                      {{ form.frequency }} {% if form.frequency.errors %}
+                      <div class="text-danger small">
+                        {{ form.frequency.errors }}
+                      </div>
+                      {% endif %}
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold">Duration</label>
+                      {{ form.duration }} {% if form.duration.errors %}
+                      <div class="text-danger small">
+                        {{ form.duration.errors }}
+                      </div>
+                      {% endif %}
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold">Qty</label>
+                      {{ form.quantity }} {% if form.quantity.errors %}
+                      <div class="text-danger small">
+                        {{ form.quantity.errors }}
+                      </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                  {% if formset.can_delete %}
+                  <div class="form-check mt-2">
+                    {{ form.DELETE }}
+                    <label class="form-check-label text-danger small"
+                      >Remove medication</label
+                    >
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold"
+                >General Instructions / Dietary Precautions</label
+              >
+              {{ prescription_form.general_instructions }} {% if
+              prescription_form.general_instructions.errors %}
+              <div class="text-danger small mt-1">
+                {{ prescription_form.general_instructions.errors }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-2">
+              <a
+                href="{% url 'consultations:doctor_dashboard' %}"
+                class="btn btn-outline-secondary rounded-pill px-4"
+                >Cancel</a
+              >
+              <button type="submit" class="btn btn-health rounded-pill px-4">
+                <i class="bi bi-check-circle me-1"></i> Finalize & Issue
+                Prescription
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

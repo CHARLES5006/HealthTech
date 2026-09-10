@@ -1,5 +1,6 @@
 from django import forms
 from .models import Post, Comment, Category
+from consultations.upload_validation import validate_image_upload
 
 class PostForm(forms.ModelForm):
     class Meta:
@@ -27,3 +28,6 @@ class CommentForm(forms.ModelForm):
         labels = {
             'body': ''
         }
+
+    def clean_featured_image(self):
+        return validate_image_upload(self.cleaned_data.get('featured_image'))

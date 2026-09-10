@@ -40,6 +40,14 @@ def _vendor_can_access_order(user, order):
     return user.is_staff or user.is_superuser or order.items.filter(medication__vendor=user).exists()
 
 
+def _vendor_owns_entire_order(user, order):
+    return (
+        user.is_staff
+        or user.is_superuser
+        or order.items.exists() and not order.items.exclude(medication__vendor=user).exists()
+    )
+
+
 def store_catalog(request):
     """
     Public / Patient view of available pharmacy products and medications.
@@ -178,11 +186,23 @@ def patient_order_detail(request, order_id):
         id=order_id
     )
 
-    if order.patient != request.user and not _vendor_can_access_order(request.user, order):
+    is_patient = order.patient == request.user
+    is_vendor = not is_patient and _vendor_can_access_order(request.user, order)
+    if not is_patient and not is_vendor:
         messages.error(request, "Access denied.")
         return redirect('store:store_catalog')
 
-    return render(request, 'store/patient_order_detail.html', {'order': order})
+    order_items = list(order.items.all())
+    if is_vendor and not (request.user.is_staff or request.user.is_superuser):
+        order_items = [item for item in order_items if item.medication.vendor_id == request.user.id]
+    order_total = sum((item.subtotal for item in order_items), 0)
+
+    return render(request, 'store/patient_order_detail.html', {
+        'order': order,
+        'order_items': order_items,
+        'order_total': order.total_amount if is_patient else order_total,
+        'is_vendor_view': is_vendor,
+    })
 
 
 @login_required
@@ -227,6 +247,9 @@ def update_order_status(request, order_id):
 
     if not _vendor_can_access_order(request.user, order):
         messages.error(request, "You do not have permission to manage this order.")
+        return redirect('store:pharmacist_dashboard')
+    if not _vendor_owns_entire_order(request.user, order):
+        messages.error(request, "Mixed-vendor orders must be managed by staff.")
         return redirect('store:pharmacist_dashboard')
 
     if request.method == 'POST':
@@ -292,7 +315,7 @@ def add_edit_medication(request, item_id=None):
     medication = get_object_or_404(MedicationItem, id=item_id) if item_id else None
 
     # Strict check: ensure vendors can only edit their own uploaded products unless admin/staff
-    if medication and medication.vendor and medication.vendor != request.user and not request.user.is_staff and not request.user.is_superuser:
+    if medication and medication.vendor != request.user and not request.user.is_staff and not request.user.is_superuser:
         messages.error(request, "Security violation: You do not own this product and cannot edit it.")
         return redirect('store:pharmacist_dashboard')
 

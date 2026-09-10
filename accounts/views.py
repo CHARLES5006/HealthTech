@@ -128,7 +128,6 @@ def dashboard(request):
 
 @login_required
 def patient_dashboard(request):
-    _auto_expire_past_appointments()
     appointments = Appointment.objects.filter(patient=request.user).order_by('-appointment_date', '-appointment_time')
     upcoming_count = appointments.filter(status__in=[AppointmentStatus.PENDING, AppointmentStatus.APPROVED]).count()
 

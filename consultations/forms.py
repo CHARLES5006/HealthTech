@@ -1,6 +1,7 @@
 import os
 import datetime
 from django import forms
+from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 from django.utils import timezone
 from .models import (
@@ -16,6 +17,7 @@ from .models import (
     PatientVital
 )
 from django.contrib.auth.models import User
+from .upload_validation import validate_attachment_upload, validate_image_upload
 
 class AppointmentForm(forms.ModelForm):
     class Meta:
@@ -151,16 +153,10 @@ class PostBookingAttachmentForm(forms.Form):
 
     def clean_attachment(self):
         file = self.cleaned_data.get('attachment')
-        if file:
-            max_size = 10 * 1024 * 1024
-            if file.size > max_size:
-                raise forms.ValidationError("File size cannot exceed 10MB.")
-
-            ext = os.path.splitext(file.name)[1].lower()
-            valid_extensions = ['.pdf', '.png', '.jpg', '.jpeg', '.webp']
-            if ext not in valid_extensions:
-                raise forms.ValidationError("Unsupported format. Please upload a PDF or image (.jpg, .png, .webp).")
-        return file
+        try:
+            return validate_attachment_upload(file)
+        except ValidationError as error:
+            raise forms.ValidationError(error.messages)
 
 
 class DoctorProfileForm(forms.ModelForm):
@@ -182,6 +178,9 @@ class DoctorProfileForm(forms.ModelForm):
             'bio': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Tell patients about your medical background and practice...'}),
             'is_available': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
         }
+
+    def clean_signature(self):
+        return validate_image_upload(self.cleaned_data.get('signature'))
 
 
 class PatientVitalForm(forms.ModelForm):

@@ -1,5 +1,6 @@
 from django import forms
 from .models import MedicationItem, StoreOrder, Category
+from consultations.upload_validation import validate_image_upload
 
 
 class MedicationItemForm(forms.ModelForm):
@@ -84,3 +85,12 @@ class OrderStatusUpdateForm(forms.ModelForm):
                 'placeholder': 'Pharmacist notes regarding stock, dispensing, or delivery update...'
             }),
         }
+
+    def clean_image(self):
+        return validate_image_upload(self.cleaned_data.get('image'))
+
+    def clean_image_2(self):
+        return validate_image_upload(self.cleaned_data.get('image_2'))
+
+    def clean_image_3(self):
+        return validate_image_upload(self.cleaned_data.get('image_3'))

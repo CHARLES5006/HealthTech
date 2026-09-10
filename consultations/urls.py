@@ -10,6 +10,7 @@ urlpatterns = [
     path('doctor/book/', views.doctor_book_appointment, name='doctor_book_appointment'),
     path('appointment/<int:appointment_id>/detail/', views.patient_appointment_detail, name='patient_appointment_detail'),
     path('appointment/<int:appointment_id>/attachment/upload/', views.upload_appointment_attachment, name='upload_appointment_attachment'),
+    path('attachment/<int:attachment_id>/download/', views.download_attachment, name='download_attachment'),
     path('reschedule/<int:appointment_id>/', views.reschedule_appointment, name='reschedule_appointment'),
 
     # Unified Doctor Workspace & Telehealth Portal
